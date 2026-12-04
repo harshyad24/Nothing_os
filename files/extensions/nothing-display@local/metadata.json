@@ -1,0 +1,6 @@
+{
+  "uuid": "nothing-display@local",
+  "name": "Nothing Display",
+  "description": "Windows-style projection (PC screen only / Duplicate / Extend / Second screen only) in Quick Settings and on Super+P, with best-mode selection and smooth transitions.",
+  "shell-version": ["48", "49", "50"]
+}

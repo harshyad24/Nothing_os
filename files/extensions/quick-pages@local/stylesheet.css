@@ -1,0 +1,9 @@
+.qp-pager { spacing: 6px; padding: 2px 0 0; }
+.qp-dot {
+  width: 6px; height: 6px; border-radius: 3px; padding: 0;
+  background-color: rgba(128, 128, 128, 0.45);
+  transition-duration: 200ms;
+}
+.qp-dot:hover { background-color: rgba(128, 128, 128, 0.8); }
+.qp-dot-active { width: 18px; background-color: #D71921; }
+.qp-dot-active:hover { background-color: #D71921; }

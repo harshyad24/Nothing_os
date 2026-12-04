@@ -1,0 +1,9 @@
+{
+  "lastMulti": "external",
+  "position": "right",
+  "primary": "builtin",
+  "rates": {
+    "HDMI-1:3440x1440": 100,
+    "HDMI-1:1920x1080": 60
+  }
+}

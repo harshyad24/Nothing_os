@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Ubuntu Mac
+Description=Black screen, white Ubuntu logo, thin progress bar (macOS-style)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ubuntu-mac
+ScriptFile=/usr/share/plymouth/themes/ubuntu-mac/ubuntu-mac.script

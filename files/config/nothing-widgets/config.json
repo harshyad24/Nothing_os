@@ -1,0 +1,83 @@
+{
+  "_help": "Edit and save: widgets reload automatically. theme: auto | dark | light. city: e.g. \"Mumbai\" (weather, via open-meteo.com). photo: an image file or a folder (rotates every photoInterval seconds; empty = your Pictures folder). Drag widgets to move them; delete \"positions\" to reset the layout.",
+  "theme": "auto",
+  "city": "Mumbai",
+  "temperatureUnit": "celsius",
+  "photo": "~/Pictures",
+  "photoInterval": 60,
+  "syncThemes": true,
+  "notificationsTopRight": true,
+  "widgets": {
+    "clock-large": false,
+    "clock-digital": true,
+    "clock-analog": false,
+    "date": true,
+    "battery": false,
+    "weather": true,
+    "media": true,
+    "photo": true,
+    "performance": true,
+    "glyph": true,
+    "wellbeing": true
+  },
+  "weatherForecast": true,
+  "weatherAutoLocation": true,
+  "performanceLayout": "vertical",
+  "layouts": {
+    "media": "horizontal",
+    "weather": "horizontal",
+    "wellbeing": "vertical"
+  },
+  "glyph": "/home/harsh/.config/nothing-widgets/glyphs/steam-big-pic.json",
+  "glyphSize": "small",
+  "glyphPaused": false,
+  "youtubeThumbnails": true,
+  "positions": {
+    "date": [
+      400,
+      430
+    ],
+    "weather": [
+      40,
+      620
+    ],
+    "photo": [
+      50,
+      70
+    ],
+    "media": [
+      220,
+      250
+    ],
+    "performance": [
+      400,
+      620
+    ],
+    "clock-large": [
+      960,
+      50
+    ],
+    "clock-digital": [
+      220,
+      420
+    ],
+    "battery": [
+      20,
+      610
+    ],
+    "glyph": [
+      420,
+      70
+    ],
+    "wellbeing": [
+      40,
+      260
+    ]
+  },
+  "glyphSync": {
+    "music": false,
+    "notify": true,
+    "calls": true,
+    "system": true
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "uuid": "quick-pages@local",
+  "name": "Quick Settings Pages",
+  "description": "Shows Quick Settings tiles 3 rows at a time with page dots (scroll or click to switch), like Windows 11.",
+  "shell-version": ["48", "49", "50"],
+  "version": 1
+}

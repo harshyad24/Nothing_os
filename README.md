@@ -1,0 +1,232 @@
+# Nothing × macOS desktop + FUSION_OS: backup & one-command setup
+
+Everything customised on this Ubuntu install (Dec 2–5 2026): the theme, icons, fonts,
+desktop widgets (incl. Screen Time and weather forecast), Glyph Matrix, display switcher,
+the FUSION_OS Quick Settings tiles (Storage, Wellbeing, GPU), paged Quick Settings,
+the Cartouche Dynamic Island, an optional macOS-style boot splash, and the GNOME settings
+that tie them together.
+
+Made on **Ubuntu 26.04, GNOME Shell 50** (MSI GF65 Thin, i7-9750H + RTX 2060).
+It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware notes*.
+
+---
+
+## Preview
+
+| Dark | Light |
+|---|---|
+| ![Dark mode](Preview/Dark%20mode.png) | ![Light mode](Preview/Light%20mode.png) |
+
+🎬 **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**: the desktop widgets (Screen Time, weather
+forecast, Glyph Matrix), paged Quick Settings with the FUSION_OS tiles, the Dynamic Island,
+and the switch between light and dark.
+
+`Preview/` is just for looking. The installer ignores it.
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/harshyad24/Nothing_os.git
+cd Nothing_os
+./install.sh
+```
+Then **log out and back in**. That's it.
+
+* No `sudo`. It changes only files in your home folder.
+* Before replacing anything, it saves your current state and prints an **undo** command
+  (`~/.local/share/nothing-setup-backups/<date>/restore.sh`).
+* You can run it as many times as you like. Run it again after installing new snap
+  apps (Brave, Steam…) so they get the same window buttons too.
+
+| Option | What it does |
+|---|---|
+| `./install.sh --dry-run` | Shows every step and changes nothing |
+| `./install.sh --check` | Compares this computer with the backup ("40 identical, 0 different") |
+| `./install.sh --with-data` | Also restores your Wellbeing screen-time history and app limits |
+| `./install.sh --no-settings` | Installs the files only and leaves GNOME settings alone |
+
+No git? Download the ZIP from the green **Code** button on GitHub, extract it, and run `./install.sh` inside.
+
+---
+
+## Starting from a fresh Ubuntu install
+
+1. Install Ubuntu. In the installer, tick **"Install third-party software for graphics
+   and Wi-Fi hardware"**. That installs the NVIDIA driver, which the GPU tile and the
+   performance widget need.
+   *(Dual-boot: the earlier 8 GB "merge free space into Ubuntu" step was a one-off
+   partition fix and needs no repeating.)*
+2. Optional packages. Most are already on Ubuntu, and the installer tells you if any are missing:
+   ```bash
+   sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 zenity \
+                    power-profiles-daemon switcheroo-control
+   ```
+3. Copy this folder (or the `.tar.gz`) to the new system, then run `./install.sh`.
+4. Log out and back in.
+5. Check: `./install.sh --check`.
+6. Optional extras that need `sudo` (the installer never uses sudo itself):
+   ```bash
+   sudo ~/fusion-os/boot/fast-boot.sh           # boot straight to Ubuntu, no GRUB menu (tap Esc for Windows)
+   sudo ~/fusion-os/plymouth-mac/install.sh     # macOS-style boot (silent; add --with-chime for a startup sound)
+   ```
+   Undo: `sudo ~/fusion-os/boot/fast-boot.sh --undo`, `sudo ~/fusion-os/plymouth-mac/restore.sh`.
+
+---
+
+## What you get
+
+### Look
+| Item | Where it goes |
+|---|---|
+| **Nothing-macOS** GTK theme, dark + **Nothing-macOS-Light** (the switch follows Settings → Appearance) | `~/.themes/` |
+| **WhiteSur-grey** icons, **WhiteSur-cursors** | `~/.local/share/icons/` |
+| Fonts: Space Grotesk, Space Mono, Doto (included); Ndot, NType 82 (Nothing's fonts, **not included**, see below) | `~/.local/share/fonts/nothing/` |
+| macOS-style window buttons and red accent for GTK 3/4 apps (`gtk.css`, `settings.ini`) | `~/.config/gtk-3.0`, `~/.config/gtk-4.0` |
+| The same style inside snap apps (symlinks) | `~/snap/<app>/current/.config/gtk-*` |
+| Wallpapers (Nothing dots, dark/light) | `~/.local/share/backgrounds/` |
+| VS Code native title bar (`window.titleBarStyle: native`) | VS Code `settings.json` |
+
+### GNOME settings (dconf)
+* Interface: red accent, dark style, Space Grotesk 11 / Space Mono 11, theme, icons, cursor,
+  weekday in the clock.
+* Windows: buttons `minimize, maximize, close` with the app menu on the left (macOS order);
+  bold Space Grotesk titles; GNOME edge-tiling off (tiling-assistant settings kept).
+* Dock (Ubuntu Dock): at the bottom, auto-hide, 44 px icons, translucent black, red
+  running-app dots.
+* Desktop icons start bottom-left; dimmed tray icons; User Themes set to Nothing-macOS.
+* Enabled extensions and favourite apps in the dock. Extensions you already have stay on.
+
+### Extensions (`~/.local/share/gnome-shell/extensions/`)
+| Extension | What it does |
+|---|---|
+| **nothing-widgets@local** | Desktop widgets: large/digital/analog clock, date, battery, weather (with 5-day forecast and optional *Use My Location*), media, photo, performance (CPU/GPU/RAM), **Screen Time**, **Glyph Matrix**. Right-click a widget for layout (vertical/horizontal), size, Add Widget and Widget Settings. Drag a widget to move it. |
+| **nothing-display@local** | Display tile in Quick Settings plus **Super+P** switcher (laptop / HDMI / both). |
+| **fusion-os@local** | Quick Settings tiles: **Storage** (space, cleanup), **Wellbeing** (per-app screen time, daily limits), **GPU** (Intel/RTX status, power profile, which apps use the RTX). "Details…" opens the full FUSION_OS window. |
+| **quick-pages@local** | Quick Settings tiles show 3 rows at a time with page dots, like Windows 11. Change page with the mouse wheel, by dragging anywhere over the tiles (left/right/up/down), or by clicking a dot. |
+| **cartouche@dabane-ghassan.github.io** | Dynamic Island (third-party, [Cartouche](https://github.com/dabane-ghassan/cartouche), reviewed before install): the top-bar clock becomes a living pill for media, volume, notifications, charging. Hover it or press Ctrl+Alt+I. |
+| **user-theme** | Applies the Nothing-macOS shell theme. |
+
+### Data and config
+| Item | Location |
+|---|---|
+| Widget layout, city, theme mode, current glyph | `~/.config/nothing-widgets/config.json` |
+| Display switcher setup (ultrawide on HDMI-1) | `~/.config/nothing-widgets/display.json` |
+| Your **14 imported Glyph Museum glyphs** | `~/.config/nothing-widgets/glyphs/` |
+| GPU profile + per-app GPU choices | `~/.config/fusion-os/gpu.json` |
+| FUSION_OS app (Python backend + HTML UI) | `~/fusion-os/app/` |
+| Hidden launcher used by "Details…" | `~/.local/share/applications/os.fusion.Suite.desktop` |
+| Cartouche control command + launcher | `~/.local/bin/cartouche`, `~/.local/share/applications/io.github.dabane_ghassan.Cartouche.desktop` |
+| Boot extras (need `sudo`, see step 6 above) | `~/fusion-os/boot/` (fast boot), `~/fusion-os/plymouth-mac/` (macOS-style splash) |
+| Wellbeing history (only with `--with-data`) | `~/.local/share/fusion-os/wellbeing.db` |
+
+The installer rewrites paths that contain the old home folder (`/home/harsh`), so it
+works with a different user name too.
+
+---
+
+## Hardware notes (when installing on a different PC)
+
+* **Display tile / Super+P**: `display.json` describes this laptop plus an HDMI ultrawide.
+  On another PC, open the tile once and pick the modes again. Or delete `display.json`
+  and it gets rebuilt.
+* **GPU tile**: needs an NVIDIA + Intel/AMD hybrid laptop with the NVIDIA driver.
+  Without NVIDIA it shows the integrated GPU only, and nothing breaks.
+  *Per-app "Run on RTX"* choices are stored as small overrides in
+  `~/.local/share/applications`. They are recreated the first time you choose again.
+  They aren't copied, because the app list differs per PC.
+* **Performance widget**: GPU stats come from `nvidia-smi` and read only while the RTX is awake,
+  so it does not wake the GPU itself.
+* **Gaming (MSI GF65)**: games run well on the **external monitor**. Its HDMI port is
+  wired straight to the RTX 2060, so games there always use the graphics card. The
+  **laptop screen** belongs to the Intel GPU, so games there need PRIME offload. Set the game's
+  Steam launch options to
+  `__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%`
+  (or set Steam itself to *RTX* in the GPU tile). Some games still fail on the laptop panel.
+  If one does, play it on the external display.
+* **Weather**: right-click → Widget Settings to change the city (currently Mumbai), or right-click →
+  *Use My Location* to follow your position (needs Settings → Privacy → Location Services on).
+  *Hide Forecast* gives the small card back. Uses open-meteo.com.
+* **Boot splash**: `~/fusion-os/plymouth-mac` uses the Ubuntu logo and scales to any screen.
+  `fast-boot.sh` is only useful on dual-boot PCs (it hides the GRUB menu that Windows forces on).
+* **Keyboard (MSI GF65)**: single-zone red backlight on a firmware that `msi-ec` doesn't
+  support. Only Fn brightness works, so nothing is installed for it. For effects, use
+  the Razer mouse with OpenRazer/Polychromatic.
+
+---
+
+## Deliberately NOT included
+
+| Thing | Why |
+|---|---|
+| NVIDIA driver, kernel | The Ubuntu installer handles them ("third-party software"). |
+| GRUB fast boot, macOS-style splash | Need `sudo`, so `install.sh` only copies them. Run them yourself (Fresh install, step 6). |
+| Partition changes (8 GB merge) | One-off disk operation, not a setting. |
+| Old FUSION_OS boot splash (Plymouth) | Replaced by the Ubuntu Mac splash. The source is kept in `~/fusion-os/plymouth/` if you ever want it back. |
+| Glyph sync (music / notifications / calls) | Tried, then removed at your request. |
+| Nothing's own fonts (NType 82, Ndot 55, Nothing Font 5x7) | Copyrighted by Nothing, so not redistributed here. If you have the font files, drop them into `files/fonts/nothing/` before running `./install.sh` (or into `~/.local/share/fonts/nothing/` afterwards). Without them the widgets fall back to Space Grotesk / Space Mono / Doto and still work. |
+| Personal wallpaper | Not redistributable. The Nothing dot wallpapers (dark/light) are included. |
+| Steam games, snap apps, browser data | Reinstall apps normally. They sync their own data. |
+| Your password or any login | Never stored anywhere in this package. |
+| Unused `WhiteSur-Dark-solid` theme, Steam-generated icons | Not part of the customisation. |
+
+---
+
+## Keeping the backup up to date
+
+After you change something (new glyphs, widget layout, new wallpapers):
+```bash
+~/Downloads/Nothing-Ubuntu-Setup/update-backup.sh
+```
+It recollects everything into `files/`, refreshes checksums and takes a safe copy of the
+Wellbeing database. Then copy the folder or make a new archive:
+```bash
+cd ~/Downloads && tar czf Nothing-Ubuntu-Setup.tar.gz Nothing-Ubuntu-Setup
+```
+Keep a copy **off this disk** (USB stick / Google Drive) so it survives a reinstall.
+
+---
+
+## Undo / uninstall
+
+* Undo one install: `~/.local/share/nothing-setup-backups/<date>/restore.sh`, then log out.
+  This restores the files and GNOME settings exactly as they were before that run.
+* Turn everything off but keep the files: open the **Extensions** app and switch off
+  Nothing Widgets / Nothing Display / FUSION_OS / Quick Settings Pages / Cartouche. Then, in
+  Settings → Appearance, pick the default style.
+* Boot extras: `sudo ~/fusion-os/boot/fast-boot.sh --undo`, `sudo ~/fusion-os/plymouth-mac/restore.sh`.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Widgets/tiles missing after install | Log out and in (Wayland can't reload GNOME Shell otherwise). Then run `gnome-extensions list --enabled`. |
+| "is marked for GNOME 48, 49, 50, you have 51" | The installer adds your version automatically. If an extension misbehaves on a newer GNOME, switch it off in the Extensions app. |
+| Extension shows an error | `journalctl --user -b -g 'nothing-widgets\|fusion-os' --no-pager \| tail -30` |
+| Details window doesn't open | `sudo apt install gir1.2-webkit2-4.1 python3-gi` |
+| Glyph "Browse…" does nothing | `sudo apt install zenity`. Pasting JSON works without it. |
+| Snap app has the old window buttons | Run `./install.sh` again after installing that snap. |
+| `gsettings`/`dconf` errors inside VS Code's terminal | The VS Code snap hides system schemas. Run the installer from the normal Terminal app. |
+| Checksum error at step 1 | The copy is damaged. Copy the folder/archive again. |
+| Dynamic Island not showing | Hover the clock or press Ctrl+Alt+I. Settings: `cartouche` (in `~/.local/bin`) or the Extensions app. |
+| Quick Settings show every row | Quick Settings Pages is off. Turn it on in the Extensions app. |
+| GRUB menu still appears | It shows once after a failed boot, on purpose. Otherwise run `sudo ~/fusion-os/boot/fast-boot.sh` again after big updates. |
+
+`AUDIT.md` lists every customisation and its exact location.
+
+---
+
+## Credits & licences
+
+| Part | Source | Licence |
+|---|---|---|
+| WhiteSur icons & cursors | [vinceliuice/WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur-cursors](https://github.com/vinceliuice/WhiteSur-cursors) | GPL-3.0 |
+| Cartouche (Dynamic Island) | [dabane-ghassan/cartouche](https://github.com/dabane-ghassan/cartouche) | see its repository |
+| Space Grotesk, Space Mono, Doto | Google Fonts | SIL Open Font License 1.1 |
+| Weather data | [open-meteo.com](https://open-meteo.com) | CC BY 4.0 |
+| Nothing-macOS theme, nothing-widgets, nothing-display, quick-pages, FUSION_OS, boot splash | made for this setup | |
+
+Not affiliated with Nothing Technology, Apple or Canonical. "Nothing", "macOS" and "Ubuntu" are trademarks of their owners.

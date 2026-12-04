@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FUSION_OS Storage
+Comment=See what uses your disk and clean it up safely
+Exec=env FUSION_PAGE=storage python3 /home/harsh/fusion-os/app/fusion_os.py
+Icon=drive-harddisk
+Categories=System;
+Keywords=disk;storage;cleanup;space;
+StartupWMClass=os.fusion.Suite
+NoDisplay=true

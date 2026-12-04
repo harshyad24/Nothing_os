@@ -1,0 +1,15 @@
+/* FUSION_OS tiles */
+.fos-bar-item { padding-top: 4px; padding-bottom: 8px; }
+.fos-dotbar { height: 14px; }
+.fos-rec { spacing: 12px; }
+.fos-detail { font-size: 0.85em; opacity: 0.6; }
+.fos-size { font-feature-settings: "tnum"; opacity: 0.85; }
+.fos-warn { font-size: 0.85em; color: #D71921; }
+.fos-all { font-weight: bold; }
+.fos-dialog .message-dialog-content { max-width: 34em; }
+.fos-confirm-row { spacing: 2px; padding: 6px 0; }
+.fos-cmd { font-family: monospace; font-size: 0.85em; opacity: 0.7; }
+.fos-app-row, .fos-gpu-row { padding-top: 6px; padding-bottom: 6px; }
+.fos-app-top { spacing: 10px; padding-bottom: 4px; }
+.fos-gpu-row .fos-detail { padding: 2px 0 4px; }
+.fos-over { color: #D71921; opacity: 1; }

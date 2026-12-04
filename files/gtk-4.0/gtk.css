@@ -1,0 +1,79 @@
+/* Nothing OS style for libadwaita / GTK4 apps — follows light/dark mode.
+   Delete this file to revert to stock colors. */
+
+/* ---------- Light (Nothing light: off-white, white cards, black text) ---------- */
+:root {
+  --accent-bg-color: #D71921;
+  --accent-color: #C4161D;
+  --accent-fg-color: #ffffff;
+  --window-bg-color: #f5f5f5;
+  --window-fg-color: #1a1a1a;
+  --view-bg-color: #ffffff;
+  --view-fg-color: #1a1a1a;
+  --headerbar-bg-color: #f5f5f5;
+  --headerbar-backdrop-color: #f5f5f5;
+  --headerbar-fg-color: #1a1a1a;
+  --sidebar-bg-color: #ebebeb;
+  --sidebar-backdrop-color: #f0f0f0;
+  --sidebar-fg-color: #1a1a1a;
+  --secondary-sidebar-bg-color: #f0f0f0;
+  --card-bg-color: #ffffff;
+  --card-fg-color: #1a1a1a;
+  --dialog-bg-color: #f5f5f5;
+  --dialog-fg-color: #1a1a1a;
+  --popover-bg-color: #ffffff;
+  --popover-fg-color: #1a1a1a;
+  --thumbnail-bg-color: #ffffff;
+}
+
+/* ---------- Dark (Nothing dark: OLED black, white text) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-bg-color: #D71921;
+    --accent-color: #FF4D4D;
+    --accent-fg-color: #ffffff;
+    --window-bg-color: #000000;
+    --window-fg-color: #f2f2f2;
+    --view-bg-color: #0a0a0a;
+    --view-fg-color: #f2f2f2;
+    --headerbar-bg-color: #000000;
+    --headerbar-backdrop-color: #000000;
+    --headerbar-fg-color: #f2f2f2;
+    --sidebar-bg-color: #0d0d0d;
+    --sidebar-backdrop-color: #0d0d0d;
+    --sidebar-fg-color: #f2f2f2;
+    --secondary-sidebar-bg-color: #0d0d0d;
+    --card-bg-color: #141414;
+    --card-fg-color: #f2f2f2;
+    --dialog-bg-color: #0d0d0d;
+    --dialog-fg-color: #f2f2f2;
+    --popover-bg-color: #141414;
+    --popover-fg-color: #f2f2f2;
+    --thumbnail-bg-color: #141414;
+  }
+}
+
+/* ---------- Standard window buttons ( − □ × ), Nothing style ---------- */
+windowcontrols { border-spacing: 4px; }
+windowcontrols > button,
+windowcontrols > button:hover,
+windowcontrols > button:active,
+windowcontrols > button:backdrop {
+  min-width: 24px; min-height: 24px;
+  padding: 0; margin: 0;
+  background: none; box-shadow: none; border: none;
+}
+windowcontrols > button > image {
+  padding: 4px;
+  border-radius: 9999px;
+  -gtk-icon-size: 16px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  opacity: 1;
+}
+windowcontrols > button:hover > image  { background-color: alpha(currentColor, 0.10); }
+windowcontrols > button:active > image { background-color: alpha(currentColor, 0.18); }
+windowcontrols > button.close:hover > image,
+windowcontrols > button.close:active > image { background-color: #D71921; color: #ffffff; }
+windowcontrols > button:backdrop > image { opacity: 0.5; }

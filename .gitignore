@@ -1,0 +1,8 @@
+# personal app-usage history: kept locally, never pushed
+files/data/
+*.tar.gz
+
+# copyrighted, not redistributable: kept in the local backup only
+files/fonts/nothing/ndot*
+files/fonts/nothing/ntype82*
+files/backgrounds/*spiderman*

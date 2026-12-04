@@ -1,0 +1,177 @@
+# Ubuntu Mac — macOS-style splash: black, centred white logo, thin progress bar.
+# Assets are drawn for 2160p; K scales them to this screen.
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+K = H / 2160;
+if (K < 0.25) K = 0.25;
+CX = Window.GetX() + W / 2;
+CY = Window.GetY() + H / 2;
+
+mode = Plymouth.GetMode();
+show_bar = (mode == "boot" || mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade" || mode == "resume");
+
+# --- logo, slightly above centre like macOS
+logo_src = Image("logo.png");
+logo_img = logo_src.Scale(Math.Int(logo_src.GetWidth() * K), Math.Int(logo_src.GetHeight() * K));
+LOGO_CY = CY - logo_img.GetHeight() * 0.25;      # centre of the logo
+logo = Sprite(logo_img);
+logo.SetZ(10);
+logo.SetOpacity(0);
+# glow pulse frames for the chime: the logo swells 6 % and settles
+GLOW_N = 24;
+glow = [];
+for (i = 0; i < GLOW_N; i++) {
+    f = Math.Sin(3.14159 * i / (GLOW_N - 1));
+    sc = K * (1 + 0.06 * f);
+    glow[i] = logo_src.Scale(Math.Int(logo_src.GetWidth() * sc), Math.Int(logo_src.GetHeight() * sc));
+}
+fun place_logo(img) {
+    logo.SetImage(img);
+    logo.SetX(Math.Int(CX - img.GetWidth() / 2));
+    logo.SetY(Math.Int(LOGO_CY - img.GetHeight() / 2));
+}
+place_logo(logo_img);
+
+# --- progress bar under the logo
+track_img = Image("track.png");
+BW = Math.Int(track_img.GetWidth() * K);
+BH = Math.Int(track_img.GetHeight() * K);
+if (BH < 4) BH = 4;
+track_img = track_img.Scale(BW, BH);
+BX = Math.Int(CX - BW / 2);
+BY = Math.Int(CY + logo_img.GetHeight() * 0.25 + 130 * K);
+track = Sprite(track_img);
+track.SetPosition(BX, BY, 10);
+
+CAP = Math.Int(BH / 2);
+capl = Sprite(Image("cap-l.png").Scale(CAP, BH));
+capr = Sprite(Image("cap-r.png").Scale(CAP, BH));
+mid_src = Image("mid.png");
+mid = Sprite();
+capl.SetPosition(BX, BY, 11);
+capr.SetZ(11);
+mid.SetZ(11);
+track.SetOpacity(0); capl.SetOpacity(0); capr.SetOpacity(0); mid.SetOpacity(0);
+
+shown = 0;      # what is drawn (0..1), only ever grows
+target = 0;     # what Plymouth reports
+last_w = -1;
+
+fun draw_fill(p) {
+    w = Math.Int(CAP * 2 + (BW - CAP * 2) * p);
+    if (w == last_w) return;
+    global.last_w = w;
+    m = w - CAP * 2;
+    if (m > 0) {
+        mid.SetImage(mid_src.Scale(m, BH));
+        mid.SetPosition(BX + CAP, BY, 11);
+    }
+    capr.SetPosition(BX + CAP + m, BY, 11);
+}
+
+fun progress_cb(duration, progress) {
+    if (progress > global.target) global.target = progress;
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+# the startup chime service sends `plymouth update --status=ubuntu-mac-chime` when the sound starts:
+# from then the bar sweeps to 100 % over the chime and the logo glows once
+CHIME_FRAMES = 110;     # bar completes 2.2 s into the chime, then holds full
+chime_t = -1;
+chime_from = 0;
+fun status_cb(status) {
+    if (status == "ubuntu-mac-done") {
+        global.chime_from = 1;
+        global.shown = 1;
+        draw_fill(1);
+    }
+    if (status == "ubuntu-mac-chime" && global.chime_t < 0) {
+        global.chime_t = global.t;
+        global.chime_from = global.shown;
+    }
+}
+Plymouth.SetUpdateStatusFunction(status_cb);
+
+# --- password prompt (only if the disk is encrypted)
+field_img = Image("field.png");
+field_img = field_img.Scale(Math.Int(field_img.GetWidth() * K), Math.Int(field_img.GetHeight() * K));
+field = Sprite(field_img);
+field.SetPosition(Math.Int(CX - field_img.GetWidth() / 2), BY - Math.Int(field_img.GetHeight() / 2) + Math.Int(BH / 2), 20);
+field.SetOpacity(0);
+bullet_img = Image("bullet.png");
+bullet_img = bullet_img.Scale(Math.Int(bullet_img.GetWidth() * K), Math.Int(bullet_img.GetHeight() * K));
+bullets = [];
+nbullets = 0;
+asking = 0;
+
+fun password_cb(prompt, count) {
+    global.asking = 1;
+    field.SetOpacity(1);
+    track.SetOpacity(0); capl.SetOpacity(0); capr.SetOpacity(0); mid.SetOpacity(0);
+    gap = bullet_img.GetWidth() * 1.6;
+    n = count; if (n > 20) n = 20;
+    x0 = CX - (n * gap) / 2;
+    for (i = 0; i < n; i++) {
+        if (!global.bullets[i]) global.bullets[i] = Sprite(bullet_img);
+        global.bullets[i].SetPosition(Math.Int(x0 + i * gap), Math.Int(field.GetY() + (field_img.GetHeight() - bullet_img.GetHeight()) / 2), 21);
+        global.bullets[i].SetOpacity(1);
+    }
+    for (i = n; i < global.nbullets; i++) global.bullets[i].SetOpacity(0);
+    global.nbullets = n;
+}
+Plymouth.SetDisplayPasswordFunction(password_cb);
+
+fun normal_cb() {
+    global.asking = 0;
+    field.SetOpacity(0);
+    for (i = 0; i < global.nbullets; i++) global.bullets[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal_cb);
+
+# --- animation: logo fades in, bar eases toward the reported progress
+t = 0;
+fun refresh_cb() {
+    global.t++;
+    # 1. bar first: visible at once
+    # 2. logo fades in right after (0.2 s -> 0.8 s)
+    a = (global.t - 10) / 30;
+    if (a < 0) a = 0;
+    if (a > 1) a = 1;
+    logo.SetOpacity(a);
+    if (global.chime_t >= 0) {
+        g = global.t - global.chime_t;
+        if (g < GLOW_N * 2) place_logo(glow[Math.Int(g / 2)]);
+        else if (g == GLOW_N * 2) place_logo(logo_img);
+    }
+    if (show_bar && !global.asking) {
+        track.SetOpacity(1); capl.SetOpacity(1); capr.SetOpacity(1); mid.SetOpacity(1);
+        if (global.chime_t >= 0) {
+            # 3. chime: sweep to 100 %, ease-in-out, then hold full
+            u = (global.t - global.chime_t) / CHIME_FRAMES;
+            if (u > 1) u = 1;
+            e = u * u * (3 - 2 * u);
+            global.shown = global.chime_from + (1 - global.chime_from) * e;
+        } else {
+            # quick start, then follow boot progress; waits at 85 % for the chime
+            goal = global.target;
+            quick = 0.85 * (1 - 1 / (1 + global.t / 60));
+            if (quick > goal) goal = quick;
+            if (goal > 0.85) goal = 0.85;
+            if (goal > global.shown) global.shown = global.shown + (goal - global.shown) * 0.08;
+        }
+        draw_fill(global.shown);
+    } else if (!show_bar) {
+        track.SetOpacity(0); capl.SetOpacity(0); capr.SetOpacity(0); mid.SetOpacity(0);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+fun quit_cb() {
+    global.shown = 1;
+    draw_fill(1);
+}
+Plymouth.SetQuitFunction(quit_cb);

@@ -1,0 +1,6 @@
+{
+  "uuid": "fusion-os@local",
+  "name": "FUSION_OS",
+  "description": "FUSION_OS suite in Quick Settings: Storage cleanup, per-app Wellbeing screen time with limits, NVIDIA PRIME GPU manager. Backend and data stay local in ~/fusion-os/app.",
+  "shell-version": ["48", "49", "50"]
+}

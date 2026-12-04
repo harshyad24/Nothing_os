@@ -1,0 +1,38 @@
+/* Wellbeing + GPU pages */
+.week { display: flex; flex-direction: column; gap: 18px; }
+.wk-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.wk-col { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background .2s, border-color .2s; }
+.wk-col:hover { background: #0a0a0a; }
+.wk-col.sel { border-color: var(--btn); }
+.wk-dots { display: flex; flex-direction: column; gap: 5px; }
+.wk-dots i { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .12; transition: opacity .4s; }
+.wk-dots i.on { opacity: .95; }
+.wk-val { font-size: 12px; }
+.wk-day { font-size: 9px; }
+.wb-item { grid-template-columns: 22px 1fr auto auto; }
+.wb-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; justify-self: center; }
+.wb-bar { height: 2px; background: var(--line); margin-top: 7px; border-radius: 2px; overflow: hidden; max-width: 420px; }
+.wb-bar i { display: block; height: 100%; background: #fff; animation: grow 1s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; }
+.size.over { color: var(--red); }
+.lim-row { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 6px 0; }
+.big-val { font-size: 40px; font-weight: 300; min-width: 160px; text-align: center; }
+.sel { background: #000; color: #fff; border: 1px solid var(--btn); border-radius: 999px; padding: 7px 12px; font: 400 12px var(--font); }
+.privacy { margin-top: 10px; }
+
+.gpu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+.gpu-card { border: 1px solid var(--line2); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.gpu-val { font-size: 22px; font-weight: 300; }
+.gpu-dots { display: flex; justify-content: space-between; }
+.gpu-dots i { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .15; transition: opacity .5s; }
+.gpu-dots i.on { opacity: .95; }
+.gpu-rows div { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.gpu-rows div:last-child { border-bottom: 0; }
+.gpu-profiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.gpu-prof { text-transform: none; letter-spacing: 0; text-align: left; border-radius: 16px; padding: 14px 16px; white-space: normal; display: flex; flex-direction: column; gap: 6px; }
+.gpu-prof .gp-t { font: 500 11px var(--font); letter-spacing: .2em; text-transform: uppercase; }
+.gpu-prof .gp-d { font: 300 12px/1.4 var(--font); color: var(--dim); }
+.gpu-prof.on { border-color: #fff; }
+.gpu-app { grid-template-columns: 64px 1fr auto; }
+.gpu-app .meta { white-space: normal; }
+.seg { display: flex; gap: 4px; }
+.seg button.on { background: #fff; color: #000; border-color: #fff; }

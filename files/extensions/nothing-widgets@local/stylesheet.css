@@ -1,0 +1,154 @@
+/* Nothing Widgets — palette follows nothing-kde-widgets' NothingColors.qml */
+
+.nw-card {
+  border-radius: 24px;
+  padding: 14px;
+}
+.nw-round { border-radius: 9999px; padding: 0; }
+.nw-flush { padding: 0; }
+
+.nw-dark .nw-card  { background-color: rgba(26, 26, 26, 0.96); color: #ffffff; }
+.nw-light .nw-card { background-color: rgba(255, 255, 255, 0.97); color: #1a1a1a; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
+
+.nw-dark .nw-muted  { color: #aaaaaa; }
+.nw-light .nw-muted { color: #4d4d4d; }
+.nw-dark .nw-faint  { color: #666666; }
+.nw-light .nw-faint { color: #808080; }
+.nw-red { color: #ff4444; }
+
+/* typography */
+.nw-dot    { font-family: "Nothing Font (5x7)", monospace; }
+.nw-dot55  { font-family: "Ndot55Caps", monospace; }
+.nw-type   { font-family: "NType 82", sans-serif; }
+.nw-head   { font-family: "NType 82 Headline", sans-serif; }
+.nw-mono   { font-family: "NType 82 Mono", monospace; }
+
+/* digital clock */
+.nw-clock-digit { font-size: 50px; }
+/* large clock */
+.nw-large-digit { font-size: 74px; }
+.nw-large-colon { font-size: 74px; color: #D71921; }
+.nw-large-sub   { font-size: 13px; }
+/* date */
+.nw-date-day   { font-size: 15px; color: #D71921; font-weight: bold; }
+.nw-date-num   { font-size: 62px; }
+.nw-date-month { font-size: 15px; }
+/* battery */
+.nw-bat-big   { font-size: 26px; }
+.nw-bat-small { font-size: 11px; }
+.nw-bat-label { font-size: 10px; }
+/* weather */
+.nw-w-temp  { font-size: 58px; }
+.nw-w-city  { font-size: 12px; }
+.nw-w-cond  { font-size: 13px; }
+.nw-w-hilo  { font-size: 12px; }
+.nw-w-hint  { font-size: 12px; }
+
+/* media */
+.nw-art {
+  border-radius: 16px;
+  background-size: cover;
+  background-position: center;
+}
+.nw-dark .nw-art-empty  { background-color: #2a2a2a; }
+.nw-light .nw-art-empty { background-color: #eeeeee; }
+.nw-m-app    { font-size: 10px; }
+.nw-m-title  { font-size: 16px; font-weight: bold; }
+.nw-m-artist { font-size: 12px; }
+.nw-m-idle   { font-size: 20px; }
+.nw-progress { height: 4px; border-radius: 2px; }
+.nw-dark .nw-progress  { background-color: rgba(255, 255, 255, 0.15); }
+.nw-light .nw-progress { background-color: rgba(0, 0, 0, 0.12); }
+.nw-progress-fill { height: 4px; border-radius: 2px; background-color: #D71921; }
+
+.nw-btn { border-radius: 9999px; padding: 7px; }
+.nw-btn StIcon { icon-size: 18px; }
+.nw-dark .nw-btn  { color: #ffffff; }
+.nw-light .nw-btn { color: #1a1a1a; }
+.nw-dark .nw-btn:hover  { background-color: rgba(255, 255, 255, 0.12); }
+.nw-light .nw-btn:hover { background-color: rgba(0, 0, 0, 0.08); }
+.nw-btn-play, .nw-dark .nw-btn-play, .nw-light .nw-btn-play { background-color: #D71921; color: #ffffff; padding: 9px; }
+.nw-btn-play:hover, .nw-dark .nw-btn-play:hover, .nw-light .nw-btn-play:hover { background-color: #ff4444; }
+
+/* photo */
+.nw-photo {
+  border-radius: 24px;
+  background-size: cover;
+  background-position: center;
+}
+.nw-light .nw-photo, .nw-dark .nw-photo { box-shadow: none; }
+
+/* seek bar */
+.nw-seek { height: 18px; margin-top: 4px; }
+.nw-seek:hover .nw-progress { height: 6px; border-radius: 3px; }
+.nw-seek:hover .nw-progress-fill { height: 6px; border-radius: 3px; }
+.nw-knob { width: 12px; height: 12px; border-radius: 9999px; background-color: #D71921; }
+
+/* performance */
+.nw-perf-val   { font-size: 19px; }
+.nw-perf-label { font-size: 11px; margin-top: 6px; }
+.nw-perf-vlabel { font-size: 10px; }
+.nw-perf-vval   { font-size: 20px; }
+
+/* Glyph Matrix widget + editor */
+.nw-glyph { padding: 0; }
+.nw-dark .nw-glyph { background-color: rgba(8, 8, 8, 0.97); }
+.nw-glyph-dialog .modal-dialog-content-box { padding: 24px; }
+.nw-glyph-editor { spacing: 28px; min-width: 720px; }
+.nw-glyph-left { spacing: 14px; }
+.nw-glyph-preview { background-color: #050505; color: #ffffff; border-radius: 9999px; border: 1px solid #2c2c2c; }
+.nw-glyph-info { text-align: center; font-size: 13px; color: #9a9a9a; max-width: 230px; }
+.nw-glyph-right { spacing: 10px; }
+.nw-glyph-heading { font-size: 10px; letter-spacing: 2px; color: #8a8a8a; font-weight: bold; padding-top: 4px; }
+.nw-glyph-scroll { max-height: 190px; }
+.nw-glyph-list { spacing: 4px; }
+.nw-glyph-row { spacing: 6px; }
+.nw-glyph-item { border-radius: 14px; padding: 8px 14px; border: 1px solid transparent; }
+.nw-glyph-item:hover { background-color: rgba(255, 255, 255, 0.06); }
+.nw-glyph-item.selected { border-color: #ffffff; }
+.nw-glyph-title { font-size: 14px; }
+.nw-glyph-sub { font-size: 11px; color: #8a8a8a; }
+.nw-glyph-del { border-radius: 9999px; padding: 8px; color: #8a8a8a; }
+.nw-glyph-del:hover { color: #D71921; background-color: rgba(215, 25, 33, 0.12); }
+.nw-glyph-btn { border-radius: 9999px; padding: 8px 18px; border: 1px solid #3a3a3a; font-size: 12px; }
+.nw-glyph-btn:hover { border-color: #bbbbbb; background-color: rgba(255, 255, 255, 0.06); }
+.nw-glyph-entry-scroll { max-height: 96px; }
+.nw-glyph-entry { min-height: 64px; font-family: monospace; font-size: 11px; border-radius: 12px; }
+.nw-glyph-status { font-size: 12px; color: #9a9a9a; }
+.nw-glyph-status.error { color: #D71921; }
+
+/* vertical layouts */
+.nw-large-vcolon { width: 30px; height: 8px; margin: 2px 0 6px 0; }
+.nw-large-vdot { width: 8px; height: 8px; border-radius: 9999px; background-color: #D71921; }
+
+/* ---------- weather forecast ---------- */
+.nw-w-fc-sep   { height: 1px; background-color: rgba(128,128,128,0.22); margin: 6px 0; }
+.nw-w-fc-hours { spacing: 2px; }
+.nw-w-fc-days  { spacing: 2px; }
+.nw-w-fc-cell  { spacing: 3px; }
+.nw-w-fc-top   { font-size: 10px; }
+.nw-w-fc-temp  { font-size: 13px; }
+.nw-w-fc-row   { spacing: 8px; padding: 3px 0; }
+.nw-w-fc-row .nw-w-fc-top { min-width: 34px; }
+.nw-w-fc-row .nw-w-fc-temp { text-align: right; }
+
+/* ---------- screen time ---------- */
+.nw-wb-label   { font-size: 11px; }
+.nw-wb-delta   { font-size: 10px; }
+.nw-wb-total   { font-size: 46px; margin-top: 4px; }
+.nw-wb-total-v { font-size: 34px; margin: 10px 0 4px; }
+.nw-wb-axis    { margin-top: 3px; padding: 0 2px; }
+.nw-wb-tick    { font-size: 8px; }
+.nw-wb-apps    { spacing: 9px; }
+.nw-wb-app     { spacing: 8px; }
+.nw-wb-app-info { spacing: 1px; }
+.nw-wb-app-name { font-size: 11px; }
+.nw-wb-app-time { font-size: 9px; }
+.nw-wb-app-bar  { font-size: 7px; letter-spacing: 1px; }
+.nw-wb-hero       { spacing: 6px; padding: 6px 0; }
+.nw-wb-hero-label { font-size: 9px; letter-spacing: 1px; }
+.nw-wb-hero-row   { spacing: 10px; }
+.nw-wb-hero-name  { font-size: 12px; }
+.nw-wb-hero-time  { font-size: 20px; }
+.nw-wb-hero-bar   { font-size: 9px; letter-spacing: 1px; }
+.nw-wb-hero-pct   { font-size: 9px; }

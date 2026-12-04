@@ -1,0 +1,7 @@
+{
+  "uuid": "nothing-widgets@local",
+  "name": "Nothing Widgets",
+  "description": "Nothing OS style desktop widgets (clocks, date, battery, media, weather, photo) inspired by jaxparrow07/nothing-kde-widgets, plus light/dark theme sync and macOS-style top-right notifications. Config: ~/.config/nothing-widgets/config.json",
+  "shell-version": ["48", "49", "50"],
+  "version": 1
+}

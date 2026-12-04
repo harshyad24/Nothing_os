@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FUSION_OS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="fusion.css">
+<link rel="stylesheet" href="storage.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div id="app">
+  <aside id="rail">
+    <div class="brand">FUSION_OS<small>SYSTEM SUITE</small></div>
+    <nav>
+      <a href="#storage" data-page="storage"><span class="dot"></span>Storage</a>
+      <a href="#wellbeing" data-page="wellbeing"><span class="dot"></span>Wellbeing</a>
+      <a href="#gpu" data-page="gpu"><span class="dot"></span>GPU</a>
+    </nav>
+    <div class="rail-foot" id="rail-foot">Local only · nothing leaves this computer</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="tray"></div>
+<script src="fusion.js"></script>
+<script src="storage.js"></script>
+<script src="wellbeing.js"></script>
+<script src="gpu.js"></script>
+<script>
+const PAGES = {
+  storage: () => Storage.mount(document.getElementById('main')),
+  wellbeing: m => Wellbeing.mount(m),
+  gpu: m => Gpu.mount(m),
+};
+let current = null;
+function route() {
+  const page = (location.hash || '#storage').slice(1).split('/')[0];
+  if (page === current) return;
+  current = page;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  const m = document.getElementById('main');
+  document.getElementById('tray').classList.remove('show');
+  (PAGES[page] || PAGES.storage)(m);
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=FUSION_OS
+Description=FUSION_OS cinematic boot: official Ubuntu logo, Glyph rings, dot-matrix loader
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/fusion-os
+ScriptFile=/usr/share/plymouth/themes/fusion-os/fusion-os.script
