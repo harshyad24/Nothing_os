@@ -186,6 +186,11 @@ cd ~/Downloads && tar czf Nothing-Ubuntu-Setup.tar.gz Nothing-Ubuntu-Setup
 ```
 Keep a copy **off this disk** (USB stick / Google Drive) so it survives a reinstall.
 
+To publish the update to GitHub (Nothing fonts, personal wallpaper and screen-time data stay out automatically):
+```bash
+cd ~/Downloads/Nothing-Ubuntu-Setup && git add -A && git commit -m "Update" && git push
+```
+
 ---
 
 ## Undo / uninstall
