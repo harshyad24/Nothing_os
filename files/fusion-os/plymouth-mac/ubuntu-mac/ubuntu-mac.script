@@ -78,31 +78,18 @@ fun progress_cb(duration, progress) {
 }
 Plymouth.SetBootProgressFunction(progress_cb);
 
-# the startup chime service sends `plymouth update --status=ubuntu-mac-chime` when the sound starts:
-# from then the bar sweeps to 100 % over the chime and the logo glows once
-CHIME_FRAMES = 110;     # bar completes 2.2 s into the chime, then holds full
-chime_t = -1;
-chime_from = 0;
-# The service also sends "ubuntu-mac-p0" .. "ubuntu-mac-p100" every 0.1 s (real time), so the sweep
-# keeps the right speed even when the screen redraws slowly (firmware framebuffer, driver hand-over).
-# Frames are only the fallback clock. "done" glides to full; it never jumps.
-sweep_goal = -1;    # -1: no clock steps received, use frames
-sweep_u = 0;        # smoothed sweep position 0..1
-fun start_sweep() {
-    if (global.chime_t < 0) {
-        global.chime_t = global.t;
-        global.chime_from = global.shown;
-    }
-}
-fun set_goal(u) {
-    start_sweep();
-    if (u > global.sweep_goal) global.sweep_goal = u;
-}
+# --- bar driver, in real time (screen redraws are slow early in boot, so frames are not a clock):
+#   * ubuntu-mac-chime.service sends "ubuntu-mac-pN" (absolute %, creeping toward 90) every 0.1 s
+#   * gdm sends "ubuntu-mac-done" right before it takes the screen: the bar glides to 100 %
+#   * "ubuntu-mac-chime" makes the logo glow once
+goal = 0;
+finishing = 0;
+glow_t = -1;
 fun status_cb(status) {
-    if (status == "ubuntu-mac-chime") start_sweep();
-    if (status == "ubuntu-mac-done") set_goal(1);
+    if (status == "ubuntu-mac-chime" && global.glow_t < 0) global.glow_t = global.t;
+    if (status == "ubuntu-mac-done") global.finishing = 1;
     for (i = 0; i <= 100; i++) {
-        if (status == "ubuntu-mac-p" + i) set_goal(i / 100);
+        if (status == "ubuntu-mac-p" + i && i / 100 > global.goal) global.goal = i / 100;
     }
 }
 Plymouth.SetUpdateStatusFunction(status_cb);
@@ -143,51 +130,35 @@ fun normal_cb() {
 }
 Plymouth.SetDisplayNormalFunction(normal_cb);
 
-# --- animation: logo fades in, bar eases toward the reported progress
+# --- animation: bar at once, logo fades in, bar follows the driver above and never moves back
 t = 0;
-DONE_AT = 0.5;   # Plymouth's own progress (learnt from earlier boots) when the bar must finish anyway
+DONE_AT = 0.6;   # fallback if gdm's "done" is missed: Plymouth's own progress (learnt from earlier boots)
 fun refresh_cb() {
     global.t++;
-    # safety net: if the chime/done status was missed (e.g. during the Intel/NVIDIA display hand-over),
-    # start the final sweep once Plymouth's boot progress passes DONE_AT
-    if (global.chime_t < 0 && global.target >= DONE_AT) {
-        global.chime_t = global.t;
-        global.chime_from = global.shown;
-    }
-    # 1. bar first: visible at once
-    # 2. logo fades in right after (0.2 s -> 0.8 s)
-    a = (global.t - 10) / 30;
+    if (global.target >= DONE_AT) global.finishing = 1;
+    a = (global.t - 10) / 30;          # logo: 0.2 s -> 0.8 s
     if (a < 0) a = 0;
     if (a > 1) a = 1;
     logo.SetOpacity(a);
-    if (global.chime_t >= 0) {
-        g = global.t - global.chime_t;
+    if (global.glow_t >= 0) {
+        g = global.t - global.glow_t;
         if (g < GLOW_N * 2) place_logo(glow[Math.Int(g / 2)]);
         else if (g == GLOW_N * 2) place_logo(logo_img);
     }
     if (show_bar && !global.asking) {
         track.SetOpacity(1); capl.SetOpacity(1); capr.SetOpacity(1); mid.SetOpacity(1);
-        if (global.chime_t >= 0) {
-            # 3. chime: sweep to 100 %, ease-in-out, then hold full
-            if (global.sweep_goal >= 0) {
-                # follow the real-time steps, smoothing between them
-                global.sweep_u = global.sweep_u + (global.sweep_goal - global.sweep_u) * 0.25;
-                if (global.sweep_goal - global.sweep_u < 0.003) global.sweep_u = global.sweep_goal;
-                u = global.sweep_u;
-            } else {
-                u = (global.t - global.chime_t) / CHIME_FRAMES;
-            }
-            if (u > 1) u = 1;
-            e = u * u * (3 - 2 * u);
-            ns = global.chime_from + (1 - global.chime_from) * e;
-            if (ns > global.shown) global.shown = ns;     # never moves backwards
+        if (global.finishing) {
+            aim = 1; k = 0.2;              # ~0.4 s glide to full
         } else {
-            # quick start, then follow boot progress; waits at 85 % for the chime
-            goal = global.target;
-            quick = 0.85 * (1 - 1 / (1 + global.t / 60));
-            if (quick > goal) goal = quick;
-            if (goal > 0.85) goal = 0.85;
-            if (goal > global.shown) global.shown = global.shown + (goal - global.shown) * 0.08;
+            aim = global.goal;
+            quick = 0.6 * (1 - 1 / (1 + global.t / 60));   # first seconds, before the service runs
+            if (quick > aim) aim = quick;
+            if (aim > 0.9) aim = 0.9;
+            k = 0.1;
+        }
+        if (aim > global.shown) {
+            global.shown = global.shown + (aim - global.shown) * k;
+            if (aim - global.shown < 0.002) global.shown = aim;
         }
         draw_fill(global.shown);
     } else if (!show_bar) {

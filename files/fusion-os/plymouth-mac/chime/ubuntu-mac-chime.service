@@ -1,15 +1,15 @@
 [Unit]
-Description=Ubuntu Mac startup chime (syncs with the boot splash)
+Description=Ubuntu Mac boot splash driver (progress bar + optional chime)
 DefaultDependencies=no
-After=sound.target alsa-restore.service plymouth-start.service
-Before=gdm.service display-manager.service
+After=plymouth-start.service
 # only when the graphical splash is on screen (not in recovery / text boots)
 ConditionPathExists=/run/plymouth/pid
 
 [Service]
-Type=oneshot
+# runs alongside the boot: it never delays the login screen
+Type=simple
 ExecStart=-/usr/local/lib/ubuntu-mac/chime.sh
-TimeoutStartSec=16
+RuntimeMaxSec=30
 
 [Install]
 WantedBy=graphical.target

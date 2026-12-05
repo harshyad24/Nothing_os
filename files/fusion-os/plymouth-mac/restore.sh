@@ -22,7 +22,8 @@ fi
 rm -rf "$DEST"
 if [ -f /etc/systemd/system/ubuntu-mac-chime.service ]; then
     systemctl disable ubuntu-mac-chime.service 2>/dev/null || true
-    rm -f /etc/systemd/system/ubuntu-mac-chime.service
+    rm -f /etc/systemd/system/ubuntu-mac-chime.service /etc/systemd/system/gdm.service.d/ubuntu-mac-finish.conf
+    rmdir /etc/systemd/system/gdm.service.d 2>/dev/null || true
     systemctl daemon-reload
 fi
 rm -rf /usr/share/sounds/ubuntu-mac /usr/local/lib/ubuntu-mac /etc/ubuntu-mac

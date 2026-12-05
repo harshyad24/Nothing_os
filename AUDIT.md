@@ -52,7 +52,8 @@ whether it is in the backup, and where it lives.
 | FUSION_OS Plymouth splash | installed then removed at your request; source kept |
 | `/etc/grub.d/99_fast_boot` (5 Dec) | hides the GRUB menu (Esc shows it); from `~/fusion-os/boot/fast-boot.sh` |
 | `/usr/share/plymouth/themes/ubuntu-mac` + default-theme alternative | Ubuntu Mac splash; old settings in `/var/backups/ubuntu-mac-splash` |
-| `/etc/systemd/system/ubuntu-mac-chime.service`, `/usr/local/lib/ubuntu-mac/`, `/usr/share/sounds/ubuntu-mac/` | finishes the boot bar to 100 % |
+| `/etc/systemd/system/ubuntu-mac-chime.service`, `/usr/local/lib/ubuntu-mac/` (`chime.sh`, `finish.sh`), `/usr/share/sounds/ubuntu-mac/` | moves the boot bar in real time (never delays boot) |
+| `/etc/systemd/system/gdm.service.d/ubuntu-mac-finish.conf` | gdm glides the bar to 100 % right before the login screen |
 | `/etc/ubuntu-mac/no-chime` | boot sound off (your request) |
 | `ec_sys` keyboard test | module unloaded, EC value restored; nothing persists |
 | Snap user services (`snap.*`) | Ubuntu defaults, not customisation |

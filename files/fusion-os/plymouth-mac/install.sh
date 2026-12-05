@@ -54,12 +54,15 @@ mv "$DEST.new" "$DEST"
 update-alternatives --install "$ALT" default.plymouth "$DEST/ubuntu-mac.plymouth" 100
 update-alternatives --set default.plymouth "$DEST/ubuntu-mac.plymouth"
 
-# 3b. bar finisher (+ optional startup chime). The service always runs: it tells the splash
-#     to sweep the bar to 100 % before the login screen. Sound only with --with-chime.
+# 3b. bar driver (+ optional startup chime). The service moves the bar in real time without
+#     delaying the boot; gdm runs finish.sh as it starts, so the bar reaches 100 % right before
+#     the login screen. Sound only with --with-chime.
 if [ -f "$HERE/chime/chime.sh" ]; then
     install -Dm644 "$HERE/chime/startup.wav" /usr/share/sounds/ubuntu-mac/startup.wav
     install -Dm755 "$HERE/chime/chime.sh" /usr/local/lib/ubuntu-mac/chime.sh
+    install -Dm755 "$HERE/chime/finish.sh" /usr/local/lib/ubuntu-mac/finish.sh
     install -Dm644 "$HERE/chime/ubuntu-mac-chime.service" /etc/systemd/system/ubuntu-mac-chime.service
+    install -Dm644 "$HERE/chime/gdm-finish.conf" /etc/systemd/system/gdm.service.d/ubuntu-mac-finish.conf
     systemctl daemon-reload
     systemctl enable ubuntu-mac-chime.service
     mkdir -p /etc/ubuntu-mac
