@@ -2,7 +2,12 @@
 # Ubuntu Mac startup chime: wait for the speakers, tell the splash, play, finish the bar.
 # Silence it without uninstalling:  sudo touch /etc/ubuntu-mac/no-chime
 WAV=/usr/share/sounds/ubuntu-mac/startup.wav
-done_bar() { plymouth update --status=ubuntu-mac-done 2>/dev/null; sleep 0.4; }
+# send "done" twice: once now, once after the graphics drivers have settled (a display hand-over
+# can make the splash miss the first one)
+done_bar() {
+    plymouth update --status=ubuntu-mac-done 2>/dev/null; sleep 1.5
+    plymouth update --status=ubuntu-mac-done 2>/dev/null; sleep 0.3
+}
 if [ -f /etc/ubuntu-mac/no-chime ]; then
     plymouth update --status=ubuntu-mac-chime 2>/dev/null; sleep 2.3; done_bar; exit 0
 fi

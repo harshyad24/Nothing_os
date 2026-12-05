@@ -12,7 +12,7 @@
     "clock-digital": true,
     "clock-analog": false,
     "date": true,
-    "battery": false,
+    "battery": true,
     "weather": true,
     "media": true,
     "photo": true,
@@ -28,18 +28,18 @@
     "weather": "horizontal",
     "wellbeing": "vertical"
   },
-  "glyph": "/home/harsh/.config/nothing-widgets/glyphs/steam-big-pic.json",
+  "glyph": "/home/harsh/.config/nothing-widgets/glyphs/dance-dance.json",
   "glyphSize": "small",
   "glyphPaused": false,
   "youtubeThumbnails": true,
   "positions": {
     "date": [
       400,
-      430
+      420
     ],
     "weather": [
       40,
-      620
+      610
     ],
     "photo": [
       50,
@@ -51,7 +51,7 @@
     ],
     "performance": [
       400,
-      620
+      610
     ],
     "clock-large": [
       960,
@@ -61,17 +61,17 @@
       220,
       420
     ],
-    "battery": [
-      20,
-      610
-    ],
     "glyph": [
       420,
       70
     ],
     "wellbeing": [
       40,
-      260
+      250
+    ],
+    "battery": [
+      40,
+      880
     ]
   },
   "glyphSync": {

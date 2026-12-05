@@ -134,8 +134,15 @@ Plymouth.SetDisplayNormalFunction(normal_cb);
 
 # --- animation: logo fades in, bar eases toward the reported progress
 t = 0;
+DONE_AT = 0.5;   # Plymouth's own progress (learnt from earlier boots) when the bar must finish anyway
 fun refresh_cb() {
     global.t++;
+    # safety net: if the chime/done status was missed (e.g. during the Intel/NVIDIA display hand-over),
+    # start the final sweep once Plymouth's boot progress passes DONE_AT
+    if (global.chime_t < 0 && global.target >= DONE_AT) {
+        global.chime_t = global.t;
+        global.chime_from = global.shown;
+    }
     # 1. bar first: visible at once
     # 2. logo fades in right after (0.2 s -> 0.8 s)
     a = (global.t - 10) / 30;
