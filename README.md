@@ -13,11 +13,13 @@ It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware
 
 ## Preview
 
+![Live demo: widgets, paged Quick Settings and the switch between light and dark](Preview/Main%20Menu.gif)
+
 | Dark | Light |
 |---|---|
 | ![Dark mode](Preview/Dark%20mode.png) | ![Light mode](Preview/Light%20mode.png) |
 
-🎬 **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**: the desktop widgets (Screen Time, weather
+🎬 Full-quality video: **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**. It shows the desktop widgets (Screen Time, weather
 forecast, Glyph Matrix), paged Quick Settings with the FUSION_OS tiles, the Dynamic Island,
 and the switch between light and dark.
 
