@@ -101,11 +101,11 @@ No git? Download the ZIP from the green **Code** button on GitHub, extract it, a
 ### Extensions (`~/.local/share/gnome-shell/extensions/`)
 | Extension | What it does |
 |---|---|
-| **nothing-widgets@local** | Desktop widgets: large/digital/analog clock, date, battery, weather (with 5-day forecast and optional *Use My Location*), media, photo, performance (CPU/GPU/RAM), **Screen Time**, **Glyph Matrix**. Right-click a widget for layout (vertical/horizontal), size, Add Widget and Widget Settings. Drag a widget to move it. |
-| **nothing-display@local** | Display tile in Quick Settings plus **Super+P** switcher (laptop / HDMI / both). |
+| **nothing-widgets@local** | Desktop widgets: large/digital/analog clock, date, battery, weather (with 5-day forecast and optional *Use My Location*), media, photo, performance (CPU/GPU/RAM), **Screen Time**, **Glyph Matrix**. Right-click a widget for layout (vertical/horizontal), size, Add Widget and Widget Settings. Drag a widget to move it. **Smart stacks:** drop a widget on another of exactly the same size to stack them, then scroll over the stack to turn it like a Ferris wheel (right-click → *Take … Out of Stack* / *Unstack All*). **Battery** is a detailed 340×246 card by default: dot-matrix %, time left and "until", 40 charge dots or the last 24 h graph (click to switch), change since plugging in/out, watts, live mA and battery health; right-click → *Compact Battery* for the old rings (which also show Bluetooth device batteries). **Screen Time (horizontal)** shows today's total, your average and the top 3 apps. A widget that changes size moves to a free spot instead of covering others. |
+| **nothing-display@local** | Display tile in Quick Settings plus **Super+P** switcher (laptop / HDMI / both). While an external screen is in use, closing the lid keeps the computer on (a logind lid-switch inhibitor); unplug or choose *PC screen only* and the lid suspends as usual. |
 | **fusion-os@local** | Quick Settings tiles: **Storage** (space, cleanup), **Wellbeing** (per-app screen time, daily limits), **GPU** (Intel/RTX status, power profile, which apps use the RTX). "Details…" opens the full FUSION_OS window. |
-| **quick-pages@local** | Quick Settings tiles show 3 rows at a time with page dots, like Windows 11. Change page with the mouse wheel, by dragging anywhere over the tiles (left/right/up/down), or by clicking a dot. |
-| **cartouche@dabane-ghassan.github.io** | Dynamic Island (third-party, [Cartouche](https://github.com/dabane-ghassan/cartouche), reviewed before install): the top-bar clock becomes a living pill for media, volume, notifications, charging. Hover it or press Ctrl+Alt+I. |
+| **quick-pages@local** | Quick Settings tiles show 3 rows at a time with page dots, like Windows 11. Change page with the mouse wheel, by dragging anywhere over the tiles (left/right/up/down), or by clicking a dot. The page slide-in animates the new page (fixed: a one-frame line used to flash over the battery percentage). |
+| **cartouche@dabane-ghassan.github.io** | Dynamic Island (third-party, [Cartouche](https://github.com/dabane-ghassan/cartouche), reviewed before install): the top-bar clock becomes a living pill for media, volume, notifications, charging. Hover it or press Ctrl+Alt+I. **Local changes** (an upstream Cartouche update overwrites them): pop-ups for notifications, Bluetooth, charging and Do Not Disturb float just below the top bar (music and volume stay in it), and a built-in **timer and stopwatch**: countdown in the pill, controls on hover, presets from the footer button (incl. GNOME Clocks' saved timers), an alarm card when a timer ends, and `cartouche timer 5m` / `cartouche stopwatch [lap\|pause\|reset]`. |
 | **user-theme** | Applies the Nothing-macOS shell theme. |
 
 ### Data and config
@@ -185,6 +185,10 @@ Wellbeing database. Then copy the folder or make a new archive:
 cd ~/Downloads && tar czf Nothing-Ubuntu-Setup.tar.gz Nothing-Ubuntu-Setup
 ```
 Keep a copy **off this disk** (USB stick / Google Drive) so it survives a reinstall.
+
+For extension work, `fusion-os/dev/harness.sh "<extension uuids>" <test.js> <out-dir>` starts a private headless
+GNOME Shell (its own settings, config copy and state folder, so your live desktop is never touched) and runs a test
+from `fusion-os/dev/tests/`, saving screenshots and a log.
 
 To publish the update to GitHub (Nothing fonts, personal wallpaper and screen-time data stay out automatically):
 ```bash

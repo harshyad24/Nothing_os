@@ -65,6 +65,7 @@ const DEFAULT_CONFIG = {
     glyphPaused: false,
     youtubeThumbnails: true,
     positions: {},
+    stacks: [],
 };
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -360,9 +361,374 @@ class Ring extends St.DrawingArea {
     }
 }
 
-class BatteryWidget extends NWidget {
+// battery: 'detailed' (340 x 340, the default) or 'compact' (the rings, which also show Bluetooth devices)
+class BatteryWidget {
+    constructor(mgr) {
+        return mgr.config.layouts?.battery === 'compact' ? new BatteryCompact(mgr) : new BatteryDetailed(mgr);
+    }
+}
+
+const BAT_SYS = (() => {
+    try {
+        const dir = Gio.File.new_for_path('/sys/class/power_supply');
+        const en = dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+        let info;
+        while ((info = en.next_file(null))) {
+            const n = info.get_name();
+            if (/^BAT/.test(n))
+                return `/sys/class/power_supply/${n}`;
+        }
+    } catch (e) {}
+    return null;
+})();
+
+function readSys(name) {
+    if (!BAT_SYS)
+        return null;
+    try {
+        const [, b] = GLib.file_get_contents(`${BAT_SYS}/${name}`);
+        const v = Number(new TextDecoder().decode(b).trim());
+        return Number.isFinite(v) ? v : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// the 40 dots (one per 2.5 %) or the last 24 hours of charge, from UPower's own history
+class BatteryPanel extends St.DrawingArea {
+    static {
+        GObject.registerClass(this);
+    }
+
+    constructor(mgr, width, height) {
+        super({width, height, style_class: 'nw-batd-panel'});
+        this._mgr = mgr;
+        this.view = 'dots';
+        this.pct = 0;
+        this.charging = false;
+        this.blink = false;
+        this.history = [];      // [time (s), percent], oldest first
+        this.connect('repaint', () => this._draw());
+    }
+
+    _draw() {
+        const cr = this.get_context();
+        const [w, h] = this.get_surface_size();
+        const fg = this._mgr.dark ? [1, 1, 1] : [0.1, 0.1, 0.1];
+        if (this.view === 'graph')
+            this._graph(cr, w, h, fg);
+        else
+            this._dots(cr, w, h, fg);
+        cr.$dispose();
+    }
+
+    _dots(cr, w, h, fg) {
+        const cols = 10, rows = 4;
+        const cw = w / cols, rh = h / rows;
+        const r = Math.min(cw, rh) * 0.44;
+        const lit = Math.round(this.pct / 2.5);
+        const low = this.pct <= 20;
+        for (let i = 0; i < cols * rows; i++) {
+            const row = Math.floor(i / cols), col = i % cols;
+            const on = i < lit;
+            // charging: the next dot breathes
+            const next = this.charging && i === lit;
+            if (on)
+                cr.setSourceRGBA(...RED, 1);
+            else if (next)
+                cr.setSourceRGBA(...RED, this.blink ? 0.7 : 0.2);
+            else
+                cr.setSourceRGBA(...fg, this._mgr.dark ? 0.1 : 0.12);
+            if (on && low && this.blink && i === lit - 1)
+                cr.setSourceRGBA(...RED, 0.35);
+            cr.arc((col + 0.5) * cw, (row + 0.5) * rh, r, 0, 2 * Math.PI);
+            cr.fill();
+        }
+    }
+
+    _graph(cr, w, h, fg) {
+        // grid
+        cr.setSourceRGBA(...fg, this._mgr.dark ? 0.05 : 0.04);
+        cr.rectangle(0, 0, w, h);
+        cr.fill();
+        cr.setLineWidth(1);
+        cr.setSourceRGBA(...fg, this._mgr.dark ? 0.14 : 0.16);
+        const step = h / 8;
+        for (let x = 0.5; x <= w; x += step) {
+            cr.moveTo(Math.round(x) + 0.5, 0);
+            cr.lineTo(Math.round(x) + 0.5, h);
+        }
+        for (let y = 0; y <= h; y += step) {
+            cr.moveTo(0, Math.round(y) + 0.5);
+            cr.lineTo(w, Math.round(y) + 0.5);
+        }
+        cr.stroke();
+        const now = Date.now() / 1000, from = now - 86400;
+        const pts = this.history.filter(p => p[0] >= from - 3600);
+        if (!pts.length)
+            return;
+        // the level holds between UPower's samples; it was what the first one says before it
+        const X = t => Math.max(0, Math.min(w, (t - from) / 86400 * w));
+        const Y = v => 3 + (1 - v / 100) * (h - 6);
+        cr.setSourceRGBA(...RED, 1);
+        cr.setLineWidth(2.5);
+        cr.setLineJoin(1);
+        // no line across a gap (the computer was off or asleep: nothing is known about it)
+        const GAP = 20 * 60;
+        cr.moveTo(X(pts[0][0]), Y(pts[0][1]));
+        for (let i = 1; i < pts.length; i++) {
+            const [t, v] = pts[i];
+            if (t - pts[i - 1][0] > GAP)
+                cr.moveTo(X(t), Y(v));
+            else
+                cr.lineTo(X(t), Y(v));
+        }
+        if (now - pts[pts.length - 1][0] <= GAP)
+            cr.lineTo(X(now), Y(this.pct));
+        else {
+            cr.moveTo(X(now) - 2, Y(this.pct));
+            cr.lineTo(X(now), Y(this.pct));
+        }
+        cr.stroke();
+    }
+}
+
+// the same size as the weather card
+const BATD_H = 246;
+
+class BatteryDetailed extends NWidget {
+    constructor(mgr) {
+        super(mgr, 'battery', WIDE, BATD_H, 'nw-batd');
+        try {
+            this._client = UPowerGlib.Client.new_full(null);
+        } catch (e) {
+            this._client = null;
+        }
+        const col = new St.BoxLayout({vertical: true, x_expand: true, y_expand: true, style_class: 'nw-batd-col'});
+
+        // 98 %                         [ UNTIL 05:53 PM ]
+        const top = new St.BoxLayout({x_expand: true});
+        const big = new St.BoxLayout({x_expand: true, y_align: Clutter.ActorAlign.START});
+        this._pct = label('--', 'nw-dot55 nw-batd-pct nw-red');
+        big.add_child(this._pct);
+        big.add_child(label('%', 'nw-dot55 nw-batd-unit nw-red', {y_align: Clutter.ActorAlign.END}));
+        top.add_child(big);
+        const pill = new St.BoxLayout({vertical: true, style_class: 'nw-batd-pill', y_align: Clutter.ActorAlign.START});
+        this._untilLabel = label('UNTIL', 'nw-mono nw-batd-pill-label nw-muted', {x_align: Clutter.ActorAlign.END});
+        this._until = label('--:--', 'nw-mono nw-batd-pill-time', {x_align: Clutter.ActorAlign.END});
+        pill.add_child(this._untilLabel);
+        pill.add_child(this._until);
+        top.add_child(pill);
+        col.add_child(top);
+
+        // 00 HRS 16 MTS               ↓ 24 HRS
+        const left = new St.BoxLayout({x_expand: true, style_class: 'nw-batd-left'});
+        this._h = label('--', 'nw-dot55 nw-batd-num');
+        this._m = label('--', 'nw-dot55 nw-batd-num');
+        left.add_child(this._h);
+        left.add_child(label('HRS', 'nw-mono nw-batd-small nw-muted', {y_align: Clutter.ActorAlign.END}));
+        left.add_child(this._m);
+        left.add_child(label('MTS', 'nw-mono nw-batd-small nw-muted', {y_align: Clutter.ActorAlign.END}));
+        this._viewTag = label('', 'nw-mono nw-batd-small nw-muted', {y_align: Clutter.ActorAlign.END});
+        const row2 = new St.BoxLayout({x_expand: true});
+        row2.add_child(left);
+        row2.add_child(this._viewTag);
+        col.add_child(row2);
+
+        this._panel = new BatteryPanel(mgr, WIDE - 28, 104);
+        this._panel.view = mgr.config.batteryView === 'graph' ? 'graph' : 'dots';
+        col.add_child(this._panel);
+
+        // Δ 02% @ 08 MTS               14.6 W
+        const row3 = new St.BoxLayout({x_expand: true});
+        this._delta = label('', 'nw-mono nw-batd-mid', {x_expand: true});
+        this._power = label('', 'nw-mono nw-batd-mid');
+        row3.add_child(this._delta);
+        row3.add_child(this._power);
+        col.add_child(row3);
+
+        this._status = label('', 'nw-mono nw-batd-status nw-muted', {x_align: Clutter.ActorAlign.CENTER});
+        col.add_child(this._status);
+        this.actor.add_child(col);
+
+        this._history = [];
+        this._refresh();
+        this._loadHistory();
+        this.every(15, () => this._refresh());
+        this.every(300, () => this._loadHistory());
+        this.every(1, () => {
+            const p = this._panel;
+            if (p.view === 'dots' && (p.charging || p.pct <= 20)) {
+                p.blink = !p.blink;
+                p.queue_repaint();
+            }
+        });
+    }
+
+    activate() {
+        // click: the dots, or the last 24 hours
+        this._panel.view = this._panel.view === 'dots' ? 'graph' : 'dots';
+        this.mgr.config.batteryView = this._panel.view;
+        this.mgr._saveConfig();
+        this._syncViewTag();
+        this._panel.queue_repaint();
+    }
+
+    menuItems() {
+        return [
+            [this._panel.view === 'dots' ? 'Show Last 24 Hours' : 'Show Charge Dots', () => this.activate(), 'document-open-recent-symbolic'],
+            ['Compact Battery', () => this.mgr._setLayout('battery', 'compact'), 'view-restore-symbolic'],
+            ['Power Settings', () => spawn(['gnome-control-center', 'power']), 'preferences-system-symbolic'],
+        ];
+    }
+
+    themeChanged() {
+        this._panel.queue_repaint();
+    }
+
+    _syncViewTag() {
+        this._viewTag.text = this._panel.view === 'graph' ? '↓ 24 HRS' : '';
+    }
+
+    _clock(date) {
+        const g = GLib.DateTime.new_from_unix_local(Math.floor(date / 1000));
+        return this.mgr.is24h() ? g.format('%H:%M') : g.format('%I:%M %p');
+    }
+
+    _loadHistory() {
+        const path = this._batteryPath();
+        if (!path)
+            return;
+        Gio.DBus.system.call('org.freedesktop.UPower', path, 'org.freedesktop.UPower.Device', 'GetHistory',
+            new GLib.Variant('(suu)', ['charge', 86400 + 3600, 300]), new GLib.VariantType('(a(udu))'),
+            Gio.DBusCallFlags.NONE, 5000, null, (conn, res) => {
+                if (this.destroyed)
+                    return;
+                try {
+                    // UPower writes a 0 % "unknown" sample at boot: not a real reading
+                    const items = conn.call_finish(res).deepUnpack()[0].filter(([, v, st]) => !(st === 0 && v <= 0));
+                    items.sort((a, b) => a[0] - b[0]);
+                    this._history = items;
+                    this._panel.history = items.map(([t, v]) => [t, v]);
+                    this._panel.queue_repaint();
+                    this._refresh();
+                } catch (e) {
+                    // no history: the graph stays empty
+                }
+            });
+    }
+
+    _batteryPath() {
+        for (const d of this._client?.get_devices() ?? []) {
+            if (d.kind === UPowerGlib.DeviceKind.BATTERY && d.power_supply)
+                return d.get_object_path();
+        }
+        return null;
+    }
+
+    _refresh() {
+        const disp = this._client?.get_display_device?.();
+        if (!disp || !disp.is_present) {
+            this._pct.text = '--';
+            this._status.text = 'NO BATTERY';
+            return;
+        }
+        const S = UPowerGlib.DeviceState;
+        const pct = Math.round(disp.percentage);
+        const state = disp.state;
+        const charging = state === S.CHARGING;
+        const full = state === S.FULLY_CHARGED || (state === S.PENDING_CHARGE && pct >= 99);
+        this._pct.text = pad2(pct);
+        this._pct.style_class = `nw-dot55 nw-batd-pct ${pct >= 100 ? 'nw-batd-pct-full' : ''} nw-red`;
+        const p = this._panel;
+        p.pct = pct;
+        p.charging = charging;
+        p.queue_repaint();
+
+        // time left, and when
+        const secs = charging ? disp.time_to_full : disp.time_to_empty;
+        const now = Date.now();
+        if (full) {
+            this._untilLabel.text = 'FULL SINCE';
+            const since = this._stateSince();
+            this._until.text = since ? this._clock(since * 1000) : 'NOW';
+            this._h.text = '--';
+            this._m.text = '--';
+        } else if (secs > 0) {
+            this._untilLabel.text = charging ? 'FULL AT' : 'UNTIL';
+            this._until.text = this._clock(now + secs * 1000);
+            this._h.text = pad2(Math.floor(secs / 3600));
+            this._m.text = pad2(Math.floor((secs % 3600) / 60));
+        } else {
+            this._untilLabel.text = charging ? 'FULL AT' : 'UNTIL';
+            this._until.text = '--:--';
+            this._h.text = '--';
+            this._m.text = '--';
+        }
+
+        // change since it was plugged in or unplugged
+        const since = this._stateSince();
+        const start = this._history.find(h => h[0] === since);
+        if (since && start && !full) {
+            const d = Math.abs(pct - Math.round(start[1]));
+            const mins = Math.max(0, Math.round((now / 1000 - since) / 60));
+            const t = mins >= 60 ? `${pad2(Math.floor(mins / 60))}H ${pad2(mins % 60)}M` : `${pad2(mins)} MTS`;
+            this._delta.text = `Δ ${pad2(d)}% @ ${t}`;
+        } else {
+            this._delta.text = full || state === S.PENDING_CHARGE ? 'ON AC POWER' : '';
+        }
+
+        // live current from the kernel; watts on the right, or the voltage when nothing flows
+        const uA = readSys('current_now');
+        const uV = readSys('voltage_now');
+        let mA = uA !== null ? Math.abs(uA) / 1000 : null;
+        let watts = disp.energy_rate > 0 ? disp.energy_rate : null;
+        if (mA === null && watts !== null && uV)
+            mA = watts / (uV / 1e6) * 1000;
+        if (watts === null && mA && uV)
+            watts = mA / 1000 * uV / 1e6;
+        if (watts && watts > 0.05)
+            this._power.text = `${watts.toFixed(1)} W`;
+        else if (uV)
+            this._power.text = `${(uV / 1e6).toFixed(1)} V`;
+        else
+            this._power.text = '';
+        const health = (() => {
+            const f = readSys('charge_full') ?? readSys('energy_full');
+            const dsg = readSys('charge_full_design') ?? readSys('energy_full_design');
+            return f && dsg ? Math.round(f / dsg * 100) : null;
+        })();
+        if (full)
+            this._status.text = health ? `FULLY CHARGED · HEALTH ${health}%` : 'FULLY CHARGED';
+        else if (charging)
+            this._status.text = mA ? `CHARGING @ ${Math.round(mA)} MA` : 'CHARGING';
+        else if (state === S.DISCHARGING)
+            this._status.text = mA ? `DISCHARGING @ ${Math.round(mA)} MA` : 'DISCHARGING';
+        else
+            this._status.text = state === S.PENDING_CHARGE ? 'PLUGGED IN · NOT CHARGING' : 'ON BATTERY';
+        this._syncViewTag();
+    }
+
+    // when the battery last changed between charging / discharging / full (from UPower's history)
+    _stateSince() {
+        const h = this._history;
+        if (!h.length)
+            return null;
+        const cur = h[h.length - 1][2];
+        let i = h.length - 1;
+        while (i > 0 && h[i - 1][2] === cur)
+            i--;
+        return h[i][0];
+    }
+}
+
+class BatteryCompact extends NWidget {
     activate() {
         spawn(['gnome-control-center', 'power']);
+    }
+
+    menuItems() {
+        return [['Detailed Battery', () => this.mgr._setLayout('battery', 'detailed'), 'view-fullscreen-symbolic']];
     }
 
     constructor(mgr) {
@@ -1695,9 +2061,10 @@ class WellbeingWidget extends NWidget {
         this._delta = label('', 'nw-mono nw-wb-delta nw-muted');
         if (!v)
             head.add_child(this._delta);
-        this._total = label('--', `nw-dot55 ${v ? 'nw-wb-total-v' : 'nw-wb-total'}`);
+        this._total = label('--', `nw-dot55 ${v ? 'nw-wb-total-v' : 'nw-wb-total-h'}`);
         col.add_child(head);
-        col.add_child(this._total);
+        if (v)
+            col.add_child(this._total);
         if (v) {
             col.add_child(this._delta);
             // most-used app, big, fills the middle of the card
@@ -1707,8 +2074,17 @@ class WellbeingWidget extends NWidget {
             this._apps = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'nw-wb-apps'});
             col.add_child(this._apps);
         } else {
-            col.add_child(new St.Widget({y_expand: true}));
-            this._dots = new HourDots(WIDE - 44, 30);
+            // today's total (and the usual day) on the left, the three most used apps on the right
+            const mid = new St.BoxLayout({x_expand: true, y_expand: true, style_class: 'nw-wbh-mid'});
+            const left = new St.BoxLayout({vertical: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+            left.add_child(this._total);
+            this._avg = label('', 'nw-mono nw-wbh-avg nw-faint');
+            left.add_child(this._avg);
+            mid.add_child(left);
+            this._hApps = new St.BoxLayout({vertical: true, style_class: 'nw-wbh-apps', y_align: Clutter.ActorAlign.CENTER});
+            mid.add_child(this._hApps);
+            col.add_child(mid);
+            this._dots = new HourDots(WIDE - 44, 24);
             col.add_child(this._dots);
             const axis = new St.BoxLayout({x_expand: true, style_class: 'nw-wb-axis'});
             ['00', '06', '12', '18', '24'].forEach((t, i) => axis.add_child(label(t, 'nw-mono nw-wb-tick nw-faint',
@@ -1763,6 +2139,8 @@ class WellbeingWidget extends NWidget {
             this._dots.hours = d.hours ?? [];
             this._dots.queue_repaint();
         }
+        if (this._hApps)
+            this._renderHorizontal(d);
         if (this._apps) {
             this._apps.destroy_all_children();
             this._hero.destroy_all_children();
@@ -1812,6 +2190,33 @@ class WellbeingWidget extends NWidget {
     }
 }
 
+WellbeingWidget.prototype._renderHorizontal = function (d) {
+    this._avg.text = d.average > 0 ? `AVG ${fmtHM(d.average)}` : '';
+    this._hApps.destroy_all_children();
+    const apps = (d.apps ?? []).slice(0, 3);
+    const total = d.total || 1;
+    if (!apps.length) {
+        this._hApps.add_child(label('NO APPS YET', 'nw-mono nw-wbh-time nw-muted'));
+        return;
+    }
+    const sys = Shell.AppSystem.get_default();
+    apps.forEach((a, i) => {
+        const row = new St.BoxLayout({style_class: 'nw-wbh-app'});
+        const app = sys.lookup_app(`${a.app_id}.desktop`) ?? sys.lookup_app(a.app_id);
+        const icon = app ? app.create_icon_texture(16) : new St.Icon({icon_name: 'application-x-executable-symbolic', icon_size: 16});
+        icon.y_align = Clutter.ActorAlign.CENTER;
+        row.add_child(icon);
+        row.add_child(label(fmtHM(a.seconds), 'nw-mono nw-wbh-time', {x_expand: true}));
+        // share of today: 6 dots, the top app in red
+        const n = Math.max(1, Math.round(a.seconds / total * 6));
+        const bar = new St.BoxLayout({style_class: 'nw-wbh-bar', y_align: Clutter.ActorAlign.CENTER});
+        for (let k = 0; k < 6; k++)
+            bar.add_child(new St.Widget({style_class: `nw-wbh-dot ${k < n ? (i === 0 ? 'nw-wbh-dot-red' : 'nw-wbh-dot-on') : ''}`}));
+        row.add_child(bar);
+        this._hApps.add_child(row);
+    });
+};
+
 /* ------------------------------------------------------------------ */
 /* Manager                                                             */
 /* ------------------------------------------------------------------ */
@@ -1844,6 +2249,163 @@ const DEFAULT_LAYOUT = {
     'glyph': [WIDE + GAP + SMALL + GAP, 3 * (SMALL + GAP)],
     'wellbeing': [0, 4 * (SMALL + GAP)],
 };
+
+/* ------------------------------------------------------------------ */
+/* Smart stack: same-size widgets on top of each other                 */
+/* ------------------------------------------------------------------ */
+
+// Drop a widget on another of exactly the same size and they become one stack; scroll over it
+// to turn it like a Ferris wheel. Config: stacks: [{ids: [...], active: n, pos: [x, y]}].
+const STACK_MS = 320;
+const STACK_TILT = 38;                // degrees a card leans as it rides over the top
+const STACK_SCROLL_STEP = 1.0;
+
+class WidgetStack {
+    constructor(mgr, cfg, widgets) {
+        this.mgr = mgr;
+        this.cfg = cfg;
+        this.widgets = widgets;
+        this.width = widgets[0].width;
+        this.height = widgets[0].height;
+        this.active = Math.max(0, Math.min(cfg.active ?? 0, widgets.length - 1));
+        this._acc = 0;
+        this._busyUntil = 0;
+
+        this.actor = new St.Widget({reactive: true, track_hover: true, width: this.width, height: this.height});
+        // a hint of the cards behind, shown while the pointer is near
+        this._edges = [1, 2].map(i => {
+            const e = new St.Widget({style_class: 'nw-card nw-stack-edge', opacity: 0, reactive: false,
+                width: this.width - 24 * i, height: 20, x: 12 * i, y: this.height - 20 + 6 * i});
+            this.actor.add_child(e);
+            return e;
+        });
+        for (const w of widgets) {
+            w.stack = this;
+            w.actor.set_position(0, 0);
+            w.actor.set_pivot_point(0.5, 0.5);
+            this.actor.add_child(w.actor);
+        }
+        this._dots = new St.BoxLayout({style_class: 'nw-stack-dots', vertical: true, opacity: 0, reactive: false});
+        for (let i = 0; i < widgets.length; i++)
+            this._dots.add_child(new St.Widget({style_class: 'nw-stack-dot'}));
+        this.actor.add_child(this._dots);
+        this._dots.connect('notify::height', () => {
+            this._dots.set_position(this.width + 7, Math.round((this.height - this._dots.height) / 2));
+        });
+        this._show(false);
+
+        this.actor.connect('notify::hover', () => this._reveal(this.actor.hover));
+        this.actor.connect('scroll-event', (_a, ev) => this._onScroll(ev));
+        this.actor.connect('destroy', () => {
+            if (this._hideId)
+                GLib.source_remove(this._hideId);
+            this._hideId = 0;
+        });
+    }
+
+    get current() {
+        return this.widgets[this.active];
+    }
+
+    _show(_animate) {
+        this.widgets.forEach((w, i) => {
+            w.actor.remove_all_transitions();
+            w.actor.visible = i === this.active;
+            Object.assign(w.actor, {opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, rotation_angle_x: 0});
+        });
+        this.actor.set_child_above_sibling(this.current.actor, null);
+        this.actor.set_child_above_sibling(this._dots, null);
+        this._syncDots();
+    }
+
+    _syncDots() {
+        this._dots.get_children().forEach((d, i) => {
+            if (i === this.active)
+                d.add_style_pseudo_class('active');
+            else
+                d.remove_style_pseudo_class('active');
+        });
+    }
+
+    _reveal(on) {
+        if (this._hideId) {
+            GLib.source_remove(this._hideId);
+            this._hideId = 0;
+        }
+        const ease = (a, op) => a.ease({opacity: op, duration: 180, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        ease(this._dots, on ? 255 : 0);
+        this._edges.forEach((e, i) => ease(e, on ? (i ? 90 : 160) : 0));
+    }
+
+    _onScroll(ev) {
+        const dirn = ev.get_scroll_direction();
+        let step = 0;
+        if (dirn === Clutter.ScrollDirection.DOWN || dirn === Clutter.ScrollDirection.RIGHT)
+            step = 1;
+        else if (dirn === Clutter.ScrollDirection.UP || dirn === Clutter.ScrollDirection.LEFT)
+            step = -1;
+        else if (dirn === Clutter.ScrollDirection.SMOOTH) {
+            const [dx, dy] = ev.get_scroll_delta();
+            const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
+            if (Math.sign(d) !== Math.sign(this._acc))
+                this._acc = 0;
+            this._acc += d;
+            if (Math.abs(this._acc) >= STACK_SCROLL_STEP) {
+                step = Math.sign(this._acc);
+                this._acc = 0;
+            }
+        }
+        if (step)
+            this.turn(step);
+        return Clutter.EVENT_STOP;
+    }
+
+    /** One step round the wheel: the card on show rides up and over, the next comes up from below. */
+    turn(dir, animate = true) {
+        const now = GLib.get_monotonic_time();
+        if (now < this._busyUntil || this.widgets.length < 2)
+            return;
+        // a wheel sends a discrete and a smooth event per notch: one turn only
+        this._busyUntil = now + (animate ? STACK_MS * 700 : 0);
+        const from = this.current;
+        this.active = (this.active + dir + this.widgets.length) % this.widgets.length;
+        const to = this.current;
+        this.cfg.active = this.active;
+        this.mgr._saveConfig();
+        this._syncDots();
+        this._reveal(true);
+        if (!this.actor.hover)
+            this._hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
+                this._hideId = 0;
+                this._reveal(false);
+                return GLib.SOURCE_REMOVE;
+            });
+        if (!animate || !St.Settings.get().enable_animations) {
+            this._show(false);
+            return;
+        }
+        const h = this.height * 0.55;
+        const mode = Clutter.AnimationMode.EASE_OUT_CUBIC;
+        from.actor.remove_all_transitions();
+        to.actor.remove_all_transitions();
+        Object.assign(to.actor, {visible: true, opacity: 0, translation_y: dir * h, scale_x: 0.86, scale_y: 0.86, rotation_angle_x: -dir * STACK_TILT});
+        this.actor.set_child_above_sibling(to.actor, null);
+        this.actor.set_child_above_sibling(this._dots, null);
+        from.actor.ease({opacity: 0, translation_y: -dir * h, scale_x: 0.86, scale_y: 0.86, rotation_angle_x: dir * STACK_TILT,
+            duration: STACK_MS, mode,
+            onStopped: () => {
+                if (this.current !== from) {
+                    from.actor.visible = false;
+                    Object.assign(from.actor, {opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, rotation_angle_x: 0});
+                }
+            }});
+        to.actor.ease({opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, rotation_angle_x: 0, duration: STACK_MS, mode});
+    }
+
+    destroy() {
+        this.actor.destroy();
+    }
+}
 
 export default class NothingWidgetsExtension extends Extension {
     enable() {
@@ -1938,6 +2500,7 @@ export default class NothingWidgetsExtension extends Extension {
         this.config = {...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...cfg};
         this.config.widgets = {...DEFAULT_CONFIG.widgets, ...(cfg.widgets ?? {})};
         this.config.positions = cfg.positions ?? {};
+        this.config.stacks = Array.isArray(cfg.stacks) ? cfg.stacks : [];
     }
 
     _saveConfig() {
@@ -2040,6 +2603,13 @@ export default class NothingWidgetsExtension extends Extension {
     _destroyWidgets() {
         this._widgets.forEach(w => w.destroy());
         this._widgets = [];
+        (this._stacks ?? []).forEach(st => st.destroy());
+        this._stacks = [];
+    }
+
+    /** What moves together: a stack, or a widget on its own. */
+    _units() {
+        return [...this._stacks, ...this._widgets.filter(w => !w.stack)];
     }
 
     _build() {
@@ -2056,7 +2626,8 @@ export default class NothingWidgetsExtension extends Extension {
         const overlaps = (x, y, w, h) => placed.some(r => x < r[0] + r[2] + GAP && x + w + GAP > r[0] && y < r[1] + r[3] + GAP && y + h + GAP > r[1]);
         const clampPos = (w, x, y) => [Math.max(mon.x, Math.min(x, mon.x + mon.width - w.width)),
             Math.max(mon.y, Math.min(y, mon.y + mon.height - w.height))];
-        const created = [];
+        let created = [];
+        this._stacks = [];
         for (const [id, Cls] of Object.entries(WIDGET_CLASSES)) {
             if (!this.config.widgets[id])
                 continue;
@@ -2066,9 +2637,73 @@ export default class NothingWidgetsExtension extends Extension {
                 logError(e, `nothing-widgets: failed to create ${id}`);
             }
         }
+        // stacks: members that are still shown and still the same size as the first one
+        const byId = new Map(created.map(w => [w.id, w]));
+        const inStack = new Set();
+        let stacksChanged = false;
+        const keep = [];
+        for (const cfg of this.config.stacks) {
+            const ids = (cfg.ids ?? []).filter(id => byId.has(id) && !inStack.has(id));
+            const first = byId.get(ids[0]);
+            const members = ids.map(id => byId.get(id)).filter(w => w.width === first.width && w.height === first.height);
+            if (members.length !== (cfg.ids ?? []).length)
+                stacksChanged = true;
+            // a widget that left (removed, or now another size) goes back on the desktop near the stack
+            for (const id of cfg.ids ?? []) {
+                if (byId.has(id) && !members.includes(byId.get(id)) && !inStack.has(id))
+                    delete this.config.positions[id];
+            }
+            if (members.length < 2) {
+                // one left: it is a plain widget again, where the stack was
+                if (members.length === 1 && cfg.pos)
+                    this.config.positions[members[0].id] = cfg.pos;
+                stacksChanged = true;
+                continue;
+            }
+            members.forEach(w => inStack.add(w.id));
+            const st = new WidgetStack(this, {...cfg, ids: members.map(w => w.id)}, members);
+            const [x, y] = clampPos(st, ...(cfg.pos ?? this.config.positions[members[0].id] ?? [ox, oy]));
+            st.cfg.pos = [x, y];
+            keep.push(st.cfg);
+            placed.push([x, y, st.width, st.height]);
+            st.actor.set_position(x, y);
+            this._box.add_child(st.actor);
+            this._stacks.push(st);
+            for (const w of members) {
+                delete this.config.positions[w.id];
+                this._makeDraggable(w);
+                this._widgets.push(w);
+            }
+        }
+        this.config.stacks = keep;
+        if (stacksChanged)
+            this._saveConfig();
+
         // widgets the user has placed keep their spot; new ones take their default spot if it is
         // free, otherwise the first free gap on the desktop (so a new widget never lands on another)
+        created = created.filter(w => !inStack.has(w.id));
+        // a widget that changed size (another layout) and would now cover a placed one finds a free gap
+        const sizes = this.config.sizes ?? {};
+        const sizeChanged = w => {
+            const old = sizes[w.id];
+            return !old || old[0] !== w.width || old[1] !== w.height;
+        };
         const saved = created.filter(w => this.config.positions[w.id]);
+        // unchanged first, then never-measured (smallest first), then resized: the later ones give way
+        const rank = w => (!sizes[w.id] ? 1 : sizeChanged(w) ? 2 : 0);
+        saved.sort((a, b) => rank(a) - rank(b) || a.width * a.height - b.width * b.height);
+        const kept = placed.map(r => [...r]);
+        for (const w of saved) {
+            const [x, y] = clampPos(w, ...this.config.positions[w.id]);
+            const hit = kept.some(r => x < r[0] + r[2] && x + w.width > r[0] && y < r[1] + r[3] && y + w.height > r[1]);
+            if (hit && rank(w) > 0)
+                delete this.config.positions[w.id];
+            else
+                kept.push([x, y, w.width, w.height]);
+        }
+        const keepSaved = saved.filter(w => this.config.positions[w.id]);
+        saved.length = 0;
+        saved.push(...keepSaved);
         const fresh = created.filter(w => !this.config.positions[w.id]);
         let moved = false;
         for (const w of [...saved, ...fresh]) {
@@ -2098,7 +2733,10 @@ export default class NothingWidgetsExtension extends Extension {
             this._makeDraggable(w);
             this._widgets.push(w);
         }
-        if (moved && Object.keys(this.config.positions).length > fresh.length)
+        const newSizes = Object.fromEntries(this._widgets.map(w => [w.id, [w.width, w.height]]));
+        const sizesMoved = JSON.stringify(newSizes) !== JSON.stringify(Object.fromEntries(Object.keys(newSizes).map(k => [k, sizes[k]])));
+        this.config.sizes = {...sizes, ...newSizes};
+        if ((moved && Object.keys(this.config.positions).length > fresh.length) || sizesMoved)
             this._saveConfig();
         this._tick();
         this._restack();
@@ -2141,7 +2779,8 @@ export default class NothingWidgetsExtension extends Extension {
                     return Clutter.EVENT_PROPAGATE;
             }
             const [sx, sy] = ev.get_coords();
-            this._drag = {w, sx, sy, ax: a.x, ay: a.y, moved: false, grab: global.stage.grab(a)};
+            const u = w.stack?.actor ?? a;
+            this._drag = {w, u, sx, sy, ax: u.x, ay: u.y, moved: false, target: null, grab: global.stage.grab(a)};
             return Clutter.EVENT_STOP;
         });
         a.connect('motion-event', (_actor, ev) => {
@@ -2152,13 +2791,15 @@ export default class NothingWidgetsExtension extends Extension {
             const dx = x - d.sx, dy = y - d.sy;
             if (!d.moved && Math.abs(dx) + Math.abs(dy) < 6)
                 return Clutter.EVENT_STOP;
+            const u = d.u;
             if (!d.moved) {
                 d.moved = true;
-                a.get_parent()?.set_child_above_sibling(a, null);
-                a.ease({scale_x: 1.04, scale_y: 1.04, opacity: 225, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-                a.set_pivot_point(0.5, 0.5);
+                u.get_parent()?.set_child_above_sibling(u, null);
+                u.set_pivot_point(0.5, 0.5);
+                u.ease({scale_x: 1.04, scale_y: 1.04, opacity: 225, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             }
-            a.set_position(Math.round((d.ax + dx) / 10) * 10, Math.round((d.ay + dy) / 10) * 10);
+            u.set_position(Math.round((d.ax + dx) / 10) * 10, Math.round((d.ay + dy) / 10) * 10);
+            this._setStackTarget(d, this._stackTargetFor(w, u));
             return Clutter.EVENT_STOP;
         });
         a.connect('button-release-event', (_actor, ev) => {
@@ -2167,9 +2808,17 @@ export default class NothingWidgetsExtension extends Extension {
                 return Clutter.EVENT_PROPAGATE;
             d.grab?.dismiss();
             this._drag = null;
-            a.ease({scale_x: 1, scale_y: 1, opacity: 255, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            if (d.moved) {
-                this.config.positions[w.id] = [a.x, a.y];
+            const u = d.u;
+            const target = d.target;
+            this._setStackTarget(d, null);
+            u.ease({scale_x: 1, scale_y: 1, opacity: 255, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            if (d.moved && target) {
+                this._stackOnto(w, target);
+            } else if (d.moved) {
+                if (w.stack)
+                    w.stack.cfg.pos = [u.x, u.y];
+                else
+                    this.config.positions[w.id] = [u.x, u.y];
                 this._saveConfig();
             } else {
                 try {
@@ -2179,6 +2828,99 @@ export default class NothingWidgetsExtension extends Extension {
                 }
             }
             return Clutter.EVENT_STOP;
+        });
+    }
+
+    /* ---------- smart stacks ---------- */
+
+    // the unit under the dragged one: exactly the same size, and mostly on top of it
+    _stackTargetFor(w, u) {
+        const mine = w.stack ?? w;
+        for (const t of this._units()) {
+            if (t === mine)
+                continue;
+            const ta = t.actor;
+            if (t.width !== mine.width || t.height !== mine.height)
+                continue;
+            if (Math.abs(ta.x - u.x) < mine.width * 0.4 && Math.abs(ta.y - u.y) < mine.height * 0.4)
+                return t;
+        }
+        return null;
+    }
+
+    _setStackTarget(d, t) {
+        if (d.target === t)
+            return;
+        if (d.target) {
+            d.target.actor.remove_style_class_name('nw-stack-target');
+            d.target.actor.ease({scale_x: 1, scale_y: 1, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            (d.target.current ?? d.target).actor.remove_style_class_name('nw-stack-target');
+        }
+        d.target = t;
+        if (t) {
+            t.actor.set_pivot_point(0.5, 0.5);
+            t.actor.ease({scale_x: 0.94, scale_y: 0.94, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            (t.current ?? t).actor.add_style_class_name('nw-stack-target');
+        }
+    }
+
+    /** Put the dragged widget (or its whole stack) on top of the target; the target keeps its place. */
+    _stackOnto(w, target) {
+        const moving = w.stack ? w.stack.widgets.map(x => x.id) : [w.id];
+        const below = target.widgets ? target.widgets.map(x => x.id) : [target.id];
+        const pos = [target.actor.x, target.actor.y];
+        this.config.stacks = this.config.stacks.filter(s => s !== w.stack?.cfg && s !== target.cfg);
+        const ids = [...below, ...moving.filter(id => !below.includes(id))];
+        this.config.stacks.push({ids, active: ids.indexOf(w.id), pos});
+        for (const id of ids)
+            delete this.config.positions[id];
+        this._saveConfig();
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._build();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    /** Take one widget out of its stack and put it on the first free spot beside the stack. */
+    _unstack(w) {
+        const st = w.stack;
+        if (!st)
+            return;
+        st.cfg.ids = st.cfg.ids.filter(id => id !== w.id);
+        st.cfg.active = Math.min(st.active, st.cfg.ids.length - 1);
+        const [x, y] = st.cfg.pos;
+        const mon = Main.layoutManager.primaryMonitor;
+        const rects = this._units().filter(t => t !== st).map(t => [t.actor.x, t.actor.y, t.width, t.height]);
+        rects.push([x, y, st.width, st.height]);
+        const free = (cx, cy) => cx >= mon.x && cy >= mon.y && cx + w.width <= mon.x + mon.width && cy + w.height <= mon.y + mon.height &&
+            !rects.some(r => cx < r[0] + r[2] + GAP && cx + w.width + GAP > r[0] && cy < r[1] + r[3] + GAP && cy + w.height + GAP > r[1]);
+        const spots = [[x + st.width + GAP, y], [x, y + st.height + GAP], [x - w.width - GAP, y], [x, y - w.height - GAP]];
+        const spot = spots.find(([cx, cy]) => free(cx, cy));
+        if (spot)
+            this.config.positions[w.id] = spot;
+        else
+            delete this.config.positions[w.id];   // the first free gap on the desktop
+        this._saveConfig();
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._build();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _unstackAll(st) {
+        const [x, y] = st.cfg.pos;
+        this.config.stacks = this.config.stacks.filter(s => s !== st.cfg);
+        // spread out from the stack's spot; _build() finds a free gap for any that do not fit
+        st.widgets.forEach((w, i) => {
+            if (i === 0)
+                this.config.positions[w.id] = [x, y];
+            else
+                delete this.config.positions[w.id];
+        });
+        this._saveConfig();
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._build();
+            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -2202,6 +2944,11 @@ export default class NothingWidgetsExtension extends Extension {
             menu.addAction(v ? 'Horizontal Layout' : 'Vertical Layout', () => this._setLayout(w.id, v ? 'horizontal' : 'vertical'),
                 v ? 'view-dual-symbolic' : 'view-list-symbolic');
         }
+        if (w.stack) {
+            menu.addAction(`Take ${WIDGET_NAMES[w.id]} Out of Stack`, () => this._unstack(w), 'view-restore-symbolic');
+            const st = w.stack;
+            menu.addAction('Unstack All', () => this._unstackAll(st), 'view-app-grid-symbolic');
+        }
         menu.addAction(`Remove ${WIDGET_NAMES[w.id]}`, () => this._setWidget(w.id, false), 'list-remove-symbolic');
 
         const hidden = Object.keys(WIDGET_CLASSES).filter(id => !this.config.widgets[id]);
@@ -2215,6 +2962,7 @@ export default class NothingWidgetsExtension extends Extension {
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('Reset Layout', () => {
             this.config.positions = {};
+            this.config.stacks = [];
             this._saveConfig();
             this._build();
         }, 'view-grid-symbolic');

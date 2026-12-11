@@ -18,6 +18,7 @@ export const SHELL_XML = `
     <method name="PlayPause"/>
     <method name="Next"/>
     <method name="Previous"/>
+    <method name="Chrono"><arg type="s" direction="in" name="action"/><arg type="u" direction="in" name="seconds"/><arg type="b" direction="out" name="ok"/></method>
     <method name="GetState"><arg type="s" direction="out" name="json"/></method>
   </interface>
 </node>`;

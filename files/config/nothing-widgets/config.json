@@ -26,58 +26,104 @@
   "layouts": {
     "media": "horizontal",
     "weather": "horizontal",
-    "wellbeing": "vertical"
+    "wellbeing": "vertical",
+    "performance": "vertical",
+    "battery": "detailed"
   },
-  "glyph": "/home/harsh/.config/nothing-widgets/glyphs/dance-dance.json",
+  "glyph": "/home/harsh/.config/nothing-widgets/glyphs/deadpool.json",
   "glyphSize": "small",
   "glyphPaused": false,
   "youtubeThumbnails": true,
   "positions": {
-    "date": [
-      400,
-      420
+    "clock-large": [
+      960,
+      50
     ],
-    "weather": [
-      40,
-      610
+    "glyph": [
+      410,
+      70
+    ],
+    "media": [
+      230,
+      250
     ],
     "photo": [
       50,
       70
     ],
-    "media": [
-      220,
+    "clock-digital": [
+      240,
+      430
+    ],
+    "date": [
+      420,
+      430
+    ],
+    "wellbeing": [
+      50,
       250
     ],
     "performance": [
-      400,
-      610
-    ],
-    "clock-large": [
-      960,
-      50
-    ],
-    "clock-digital": [
-      220,
-      420
-    ],
-    "glyph": [
       420,
-      70
-    ],
-    "wellbeing": [
-      40,
-      250
-    ],
-    "battery": [
-      40,
-      880
+      610
     ]
   },
+  "stacks": [
+    {
+      "ids": [
+        "battery",
+        "weather"
+      ],
+      "active": 0,
+      "pos": [
+        50,
+        610
+      ]
+    }
+  ],
   "glyphSync": {
     "music": false,
     "notify": true,
     "calls": true,
     "system": true
-  }
+  },
+  "sizes": {
+    "clock-digital": [
+      160,
+      160
+    ],
+    "date": [
+      160,
+      160
+    ],
+    "glyph": [
+      160,
+      160
+    ],
+    "media": [
+      340,
+      160
+    ],
+    "photo": [
+      340,
+      160
+    ],
+    "performance": [
+      160,
+      340
+    ],
+    "wellbeing": [
+      160,
+      340
+    ],
+    "weather": [
+      340,
+      246
+    ],
+    "battery": [
+      340,
+      246
+    ]
+  },
+  "batteryView": "dots"
 }

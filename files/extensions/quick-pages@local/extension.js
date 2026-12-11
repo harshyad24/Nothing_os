@@ -89,8 +89,18 @@ function pagedLayoutClass(Base) {
             const zero = new Clutter.ActorBox();
             zero.set_origin(box.x1, box.y1);
             zero.set_size(0, 0);
-            for (const c of this.offTiles)
+            for (const c of this.offTiles) {
+                // hide it in this same pass: squeezed into the corner, a tile (a switched-on
+                // one is white, or black in the light theme) would otherwise show for one
+                // frame as a line over the battery percentage, until _sync() runs
+                if (c.opacity !== 0 || c.get_transition?.('opacity')) {
+                    c.remove_transition?.('opacity');
+                    c.remove_transition?.('translation-y');
+                    c.translation_y = 0;
+                    c.opacity = 0;
+                }
                 c.allocate(zero);
+            }
             if (this.pager && this.pages <= 1)
                 this.pager.allocate(zero);
             for (const sp of this.spacers)
@@ -221,8 +231,24 @@ export default class QuickPages extends Extension {
             return;
         // keyboard focus skips tiles on other pages
         const off = new Set(L.offTiles);
-        for (const c of this._off)
-            if (!off.has(c)) { c.can_focus = true; c.opacity = 255; }
+        // tiles coming onto the page: fade in, sliding from the scroll direction (this runs
+        // after the layout, so these really are the new page's tiles)
+        const dir = this._animDir ?? 0;
+        this._animDir = 0;
+        for (const c of this._off) {
+            if (off.has(c))
+                continue;
+            c.can_focus = true;
+            c.remove_transition?.('opacity');
+            if (dir) {
+                c.opacity = 0;
+                c.translation_y = 14 * dir;
+                c.translation_x = 0;
+                c.ease({opacity: 255, translation_y: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            } else {
+                c.opacity = 255;
+            }
+        }
         for (const c of off)
             if (!this._off.has(c)) { c.can_focus = false; c.opacity = 0; }
         this._off = off;
@@ -251,21 +277,8 @@ export default class QuickPages extends Extension {
         const dir = n > L.page ? 1 : -1;
         this._menu._activeMenu?.close(false);
         L.page = n;
+        this._animDir = animate ? dir : 0;     // _sync() animates the new tiles after the layout
         L.layout_changed();
-        if (!animate)
-            return;
-        // fade the new page in, sliding from the scroll direction
-        const laters = global.compositor.get_laters();
-        laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-            for (const c of L.pageTiles) {
-                c.remove_transition('opacity');
-                c.opacity = 0;
-                c.translation_y = 14 * dir;
-                c.translation_x = 0;
-                c.ease({opacity: 255, translation_y: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            }
-            return false;
-        });
     }
 
     _watch(c) {

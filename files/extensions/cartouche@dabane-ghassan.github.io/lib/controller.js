@@ -17,6 +17,8 @@ import {ArtCache} from './services/art.js';
 import {Media} from './services/media.js';
 import {NotificationRouter, OsdRouter} from './services/routers.js';
 import {Bluetooth, Focus, Power} from './services/system.js';
+import {Chrono, describeDuration, formatChrono} from './services/chrono.js';
+import {STOPWATCH_ICON, STOPWATCH_TINT, TIMER_ICON, TIMER_TINT} from './views/chrono.js';
 import {CompactView} from './views/compact.js';
 import {DashboardView} from './views/dashboard.js';
 import {ActivityView, HudView, NotificationView} from './views/peeks.js';
@@ -32,6 +34,9 @@ const HUD_MS = 1600;
 const ACTIVITY_MS = 3000;
 const RESUME_MS = 1800;                 // what is left of a moment after the pointer leaves it
 const QUEUE_MAX = 12;
+// Moments that float just below the top bar instead of hanging from it (music and levels stay in it).
+const DROPPED = new Set(['notification', 'battery', 'bluetooth', 'focus', 'timer']);
+const DROP_GAP = 8;                     // logical pixels between the top bar and a dropped moment
 
 export class Controller {
     constructor(ext) {
@@ -52,6 +57,9 @@ export class Controller {
         this.power = new Power(this._settings);
         this.bluetooth = new Bluetooth();
         this.focus = new Focus();
+        this.chrono = new Chrono();
+        this._chronoSetup = false;      // the presets, asked for from the dashboard
+        this._chronoText = '';
         this._clock = new GnomeDesktop.WallClock();
 
         this.compact = new CompactView();
@@ -63,6 +71,15 @@ export class Controller {
                 this._ext.openPreferences();
             },
             onRaise: () => this.collapse(),
+            chrono: this.chrono,
+            onChrono: () => {
+                this._chronoSetup = !this._chronoSetup;
+                this._refreshDashboard();
+            },
+            onOpenClocks: () => {
+                this.collapse();
+                Shell.AppSystem.get_default().lookup_app('org.gnome.clocks.desktop')?.activate();
+            },
         });
 
         this._stage = new St.Widget({name: 'cartoucheStage', reactive: false, layout_manager: new Clutter.BinLayout()});
@@ -116,6 +133,10 @@ export class Controller {
             'event', (_b, device) => this._onBluetooth(device),
             'battery', (_b, path, percent) => this._onBluetoothBattery(path, percent), this);
         this.focus.connectObject('changed', (_f, on) => this._onFocus(on), this);
+        this.chrono.connectObject(
+            'changed', () => this._onChrono(),
+            'tick', () => this._onChronoTick(),
+            'finished', (_c, duration) => this._onTimerFinished(duration), this);
 
         this._settings.connectObject('changed', (_s, key) => this._onSetting(key), this);
         // Another screen, another scale: place again once the top bar has its new size.
@@ -350,6 +371,7 @@ export class Controller {
         this.island.setGeometry(scale, gap);
         this.compact.setHeight(compactHeight);
         this.island.refit(false);
+        this._syncDrop(false);
         this._queueFit();
         // The top bar may still be settling (a new theme, scale or screen lands in steps): look
         // again shortly, and again after that if anything moved, until two readings agree.
@@ -381,6 +403,23 @@ export class Controller {
                 width !== natW || height !== natH)
                 this.island.refit(false, true);
         }
+    }
+
+    /** Pixels from the pill's place in the bar to just below the bar. */
+    _dropPx() {
+        const geo = this._placed;
+        const panelBox = Main.layoutManager.panelBox;
+        if (!geo || this._locked || !panelBox.visible)
+            return 0;
+        const barBottom = panelBox.get_allocation_box().y2 - geo.monitor.y;
+        if (barBottom <= 0 || barBottom > 200 * geo.scale)
+            return 0;
+        return barBottom - geo.gap * geo.scale + DROP_GAP * geo.scale;
+    }
+
+    _syncDrop(animate = true) {
+        const drop = this._mode === 'peek' && this._current && DROPPED.has(this._current.kind);
+        this.island.setDrop(drop ? this._dropPx() : 0, animate);
     }
 
     _applyAppearance() {
@@ -512,11 +551,13 @@ export class Controller {
         const room = this._locked ? Infinity : this._room();
         const fits = () => this.compact.actor.get_preferred_width(-1)[1] <= room;
         const clock = this._clock.clock;
-        this.compact.update({text, title, dot, media, bars: true});
+        const chrono = this._locked ? null : this._chronoInfo();
+        this._chronoText = chrono?.text ?? '';
+        this.compact.update({text, title, dot, media, bars: true, chrono});
         if (media && !fits()) {
-            this.compact.update({text, title, dot, media, bars: false});
+            this.compact.update({text, title, dot, media, bars: false, chrono});
             if (!fits())
-                this.compact.update({text: clock, title: false, dot, media: null});
+                this.compact.update({text: clock, title: false, dot, media: null, chrono});
         }
         this._reserve(this._locked ? 0 : this.compact.actor.get_preferred_width(-1)[1]);
         this._clearTimer('linger');
@@ -569,6 +610,7 @@ export class Controller {
             this._endPeek(false);
         }
         this._mode = 'expanded';
+        this._syncDrop();
         this.dashboard.calendar.watch(!this._locked && this._settings.get_boolean('calendar'));
         this._refreshDashboard();
         this.island.setView(this.dashboard.actor);
@@ -590,6 +632,9 @@ export class Controller {
         this._clearTimer('collapse');
         this.dashboard.calendar.watch(false);
         this._mode = 'compact';
+        this._chronoSetup = false;
+        this.chrono.setFast(false);
+        this._syncDrop(animate);
         this._refreshCompact();
         this.island.setView(this.compact.actor, animate);
         this._syncVisibility();
@@ -600,7 +645,11 @@ export class Controller {
     _refreshDashboard() {
         const player = this._settings.get_boolean('media') ? this.media.active : null;
         const calendar = !this._locked && this._settings.get_boolean('calendar');
-        this.dashboard.layout({player, calendar, footer: !this._locked});
+        const chrono = !this._locked && this.chrono.active;
+        // the presets when asked for, or in place of "Nothing playing"
+        const setup = !this._locked && (this._chronoSetup || (!chrono && !player && !calendar));
+        this.dashboard.layout({player, calendar, footer: !this._locked, chrono, setup});
+        this.chrono.setFast(this._mode === 'expanded' && !!this.chrono.stopwatch?.running);
         if (player)
             this.dashboard.media.update(player, this._artFor(player) ?? {uri: null, accent: null});
         if (calendar)
@@ -610,6 +659,7 @@ export class Controller {
             focus: this.focus.enabled,
             unread: !!this._dateMenu?._indicator?.visible,
             clock: this._clock.clock,
+            chrono: chrono || this._chronoSetup,
         });
         if (this._mode === 'expanded')
             this.island.refit();
@@ -678,6 +728,7 @@ export class Controller {
         req.apply(req.view);
         this._current = req;
         this._mode = 'peek';
+        this._syncDrop();
         this.island.setView(req.view.actor);
         this._syncVisibility();
         this._arm();
@@ -725,6 +776,7 @@ export class Controller {
             return;
         }
         this._mode = 'compact';
+        this._syncDrop();
         this._refreshCompact();
         this.island.setView(this.compact.actor);
         this._syncVisibility();
@@ -972,6 +1024,125 @@ export class Controller {
         }, 2200);
     }
 
+    // ------------------------------------------------------------------ timer and stopwatch (local addition)
+
+    /** What the pill shows for them: the timer first (it ends), else the stopwatch. */
+    _chronoInfo() {
+        const c = this.chrono;
+        if (c.timer) {
+            return {gicon: TIMER_ICON, color: TIMER_TINT, paused: !c.timer.running,
+                text: formatChrono(c.timerLeft, {up: true})};
+        }
+        if (c.stopwatch) {
+            return {gicon: STOPWATCH_ICON, color: STOPWATCH_TINT, paused: !c.stopwatch.running,
+                text: formatChrono(c.stopwatchElapsed)};
+        }
+        return null;
+    }
+
+    _onChrono() {
+        if (this._chronoSetup && this.chrono.active)
+            this._chronoSetup = false;      // started one: the presets have done their job
+        this._refreshCompact();
+        if (this._mode === 'expanded')
+            this._refreshDashboard();
+    }
+
+    _onChronoTick() {
+        if (this._destroyed)
+            return;
+        if (this._mode === 'expanded')
+            this.dashboard.chrono.tick();
+        // the pill only when its text changes: once a second
+        const text = this._locked ? '' : this._chronoInfo()?.text ?? '';
+        if (text !== this._chronoText) {
+            this._chronoText = text;
+            if (this._mode === 'compact')
+                this._refreshCompact();
+            else
+                this.compact.setChrono(this._locked ? null : this._chronoInfo());
+        }
+    }
+
+    _onTimerFinished(duration) {
+        const length = describeDuration(Math.round(duration / 1000));
+        let rings = 0;
+        const ring = () => {
+            try {
+                global.display.get_sound_player().play_from_theme('alarm-clock-elapsed', 'Timer finished', null);
+            } catch (_e) {
+                // no sound theme
+            }
+        };
+        const stop = () => this._clearTimer('alarm');
+        ring();
+        this._setTimer('alarm', 2600, () => {
+            if (++rings >= 7)
+                return GLib.SOURCE_REMOVE;
+            ring();
+            return GLib.SOURCE_CONTINUE;
+        }, true);
+        const shown = this._activity('timer', 'timer-finished', {
+            lead: {icon: 'alarm-symbolic', tint: TIMER_TINT},
+            title: 'Timer finished',
+            subtitle: `${length} · click to stop`,
+            trail: {text: '0:00', color: TIMER_TINT},
+        }, ACTIVITY_MS, {
+            sticky: true,
+            activate: () => {
+                stop();
+                this._endPeek();
+            },
+            close: () => {
+                stop();
+                this._endPeek();
+            },
+            ended: stop,
+            dropped: stop,
+        });
+        if (!shown) {
+            // full screen, or locked: GNOME's own notification instead
+            stop();
+            Main.notify('Timer finished', `${length} timer`);
+        }
+    }
+
+    /** From the command and D-Bus: timer <seconds>|toggle|stop, stopwatch start|toggle|lap|reset */
+    chronoAction(action, seconds = 0) {
+        const c = this.chrono;
+        switch (action) {
+        case 'timer':
+            if (seconds > 0)
+                c.startTimer(seconds);
+            break;
+        case 'timer-add':
+            c.addToTimer(seconds > 0 ? seconds : 60);
+            break;
+        case 'timer-toggle':
+            c.toggleTimer();
+            break;
+        case 'timer-stop':
+            c.cancelTimer();
+            break;
+        case 'stopwatch':
+            if (!c.stopwatch)
+                c.startStopwatch();
+            break;
+        case 'stopwatch-toggle':
+            c.toggleStopwatch();
+            break;
+        case 'lap':
+            c.lap();
+            break;
+        case 'stopwatch-reset':
+            c.resetStopwatch();
+            break;
+        default:
+            return false;
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------ pointer
 
     _onHover() {
@@ -1104,6 +1275,8 @@ export class Controller {
             player: player ? {title: player.title, artist: player.artist, status: player.status, name: player.busName} : null,
             battery: this.power.info,
             focus: this.focus.enabled,
+            chrono: {timer: this.chrono.timer ? {left: Math.round(this.chrono.timerLeft), running: this.chrono.timer.running} : null,
+                stopwatch: this.chrono.stopwatch ? {elapsed: Math.round(this.chrono.stopwatchElapsed), running: this.chrono.stopwatch.running} : null},
             // for reports of a wrong size: what the island measured, and what it sees now
             geometry: {
                 scale: St.ThemeContext.get_for_stage(global.stage).scale_factor,
@@ -1151,10 +1324,12 @@ export class Controller {
         this._fitIdle = 0;
 
         this.dashboard.calendar.watch(false);
+        if (!this.dashboard.chrono.actor.get_parent())
+            this.dashboard.chrono.actor.destroy();
         // The views first: the dashboard may never have been shown, so be in no parent yet.
         this.dashboard.actor.destroy();
         this.compact.actor.destroy();
-        for (const service of [this.media, this.power, this.bluetooth, this.focus]) {
+        for (const service of [this.media, this.power, this.bluetooth, this.focus, this.chrono]) {
             service.disconnectObject(this);
             service.destroy();
         }

@@ -419,3 +419,125 @@
   icon-size: 14px;
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* ---------------------------------------------------------------- timer and stopwatch (local addition) */
+
+.cartouche-compact-chrono {
+  spacing: 4px;
+  font-weight: bold;
+  font-feature-settings: "tnum";
+}
+.cartouche-compact-chrono-icon {
+  icon-size: 13px;
+}
+.cartouche-chrono {
+  width: 300px;
+  spacing: 12px;
+}
+.cartouche-chrono:slim {
+  width: 0;
+  spacing: 8px;
+}
+.cartouche-chrono-item {
+  spacing: 10px;
+}
+.cartouche-chrono-head {
+  spacing: 13px;
+}
+.cartouche-chrono-lead {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.cartouche-chrono-lead-icon {
+  icon-size: 22px;
+  color: #000;
+}
+.cartouche-chrono-item:slim .cartouche-chrono-lead {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+.cartouche-chrono-item:slim .cartouche-chrono-lead-icon {
+  icon-size: 16px;
+}
+.cartouche-chrono-text {
+  spacing: 0;
+}
+.cartouche-chrono-digits {
+  font-size: 26pt;
+  font-weight: 300;
+  font-feature-settings: "tnum";
+  color: #fff;
+}
+.cartouche-chrono-item:slim .cartouche-chrono-digits {
+  font-size: 15pt;
+  font-weight: 500;
+}
+.cartouche-chrono-timer .cartouche-chrono-digits {
+  color: #ffb340;
+}
+.cartouche-chrono-item:slim .cartouche-chrono-controls {
+  spacing: 6px;
+}
+.cartouche-chrono-add {
+  font-size: 9pt;
+  font-weight: bold;
+  border-radius: 99px;
+  padding: 5px 9px;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.cartouche-chrono-track {
+  height: 4px;
+}
+.cartouche-chrono-setup {
+  spacing: 10px;
+}
+.cartouche-chrono-setup-title {
+  spacing: 8px;
+}
+.cartouche-chrono-setup-icon {
+  icon-size: 16px;
+  color: #ff9f0a;
+}
+.cartouche-chrono-presets {
+  spacing: 6px;
+}
+.cartouche-chrono-preset {
+  padding: 7px 4px;
+  border-radius: 10px;
+  font-weight: bold;
+  font-feature-settings: "tnum";
+  color: #ffb340;
+  background-color: rgba(255, 159, 10, 0.16);
+}
+.cartouche-chrono-preset:hover {
+  background-color: rgba(255, 159, 10, 0.3);
+}
+.cartouche-chrono-start-stopwatch {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.cartouche-chrono-start-stopwatch:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.cartouche-chrono-stopwatch-label {
+  spacing: 6px;
+}
+.cartouche-chrono-start-stopwatch .cartouche-chrono-setup-icon {
+  color: #30d158;
+}
+.cartouche-chrono-link {
+  font-size: 9pt;
+  padding: 3px 8px;
+  border-radius: 99px;
+  color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.cartouche-chrono-link:hover {
+  color: #fff;
+}
+.cartouche-chip.cartouche-chrono-chip:checked {
+  background-color: #ff9f0a;
+  color: #000;
+}

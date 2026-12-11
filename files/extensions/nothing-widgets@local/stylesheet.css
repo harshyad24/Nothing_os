@@ -152,3 +152,43 @@
 .nw-wb-hero-time  { font-size: 20px; }
 .nw-wb-hero-bar   { font-size: 9px; letter-spacing: 1px; }
 .nw-wb-hero-pct   { font-size: 9px; }
+
+/* smart stack */
+.nw-stack-dots { spacing: 5px; }
+.nw-stack-dot { width: 5px; height: 5px; border-radius: 3px; background-color: rgba(128, 128, 128, 0.5); }
+.nw-stack-dot:active { height: 14px; background-color: #D71921; }
+.nw-stack-edge { border-radius: 0 0 18px 18px; padding: 0; }
+.nw-stack-target { box-shadow: 0 0 0 3px #D71921; }
+
+/* detailed battery */
+.nw-batd { padding: 12px 14px 10px; }
+.nw-batd-col { spacing: 4px; }
+.nw-batd-pct { font-size: 54px; }
+.nw-batd-pct-full { font-size: 46px; }
+.nw-batd-unit { font-size: 20px; margin-left: 3px; margin-bottom: 4px; }
+.nw-batd-pill { padding: 5px 10px; border-radius: 10px; min-width: 84px; }
+.nw-dark .nw-batd-pill  { background-color: rgba(255, 255, 255, 0.08); }
+.nw-light .nw-batd-pill { background-color: rgba(0, 0, 0, 0.07); }
+.nw-batd-pill-label { font-size: 10px; }
+.nw-batd-pill-time { font-size: 15px; }
+.nw-batd-left { spacing: 5px; }
+.nw-batd-num { font-size: 19px; }
+.nw-batd-small { font-size: 10px; margin-bottom: 2px; }
+.nw-batd-panel { margin: 3px 0; }
+.nw-batd-mid { font-size: 13px; }
+.nw-batd-status { font-size: 10px; }
+
+/* screen time, horizontal */
+.nw-wb-total-h { font-size: 40px; }
+.nw-wbh-mid  { spacing: 12px; padding: 2px 0 4px; }
+.nw-wbh-avg  { font-size: 9px; letter-spacing: 1px; margin-top: 2px; }
+.nw-wbh-apps { spacing: 5px; min-width: 128px; }
+.nw-wbh-app  { spacing: 7px; }
+.nw-wbh-time { font-size: 11px; }
+.nw-wbh-bar  { spacing: 3px; }
+.nw-wbh-dot  { width: 5px; height: 5px; border-radius: 3px; }
+.nw-dark .nw-wbh-dot  { background-color: rgba(255, 255, 255, 0.13); }
+.nw-light .nw-wbh-dot { background-color: rgba(0, 0, 0, 0.13); }
+.nw-dark .nw-wbh-dot-on  { background-color: rgba(255, 255, 255, 0.9); }
+.nw-light .nw-wbh-dot-on { background-color: rgba(0, 0, 0, 0.85); }
+.nw-wbh-dot-red, .nw-dark .nw-wbh-dot-red, .nw-light .nw-wbh-dot-red { background-color: #D71921; }

@@ -67,6 +67,7 @@ export const Island = GObject.registerClass({
         });
         this._top = 0;
         this._offset = 0;
+        this._drop = 0;
         this._view = null;
         this._from = null;
         this._persistent = new Set();
@@ -113,6 +114,33 @@ export const Island = GObject.registerClass({
             this.remove_style_class_name(`cartouche-${this._appearance}`);
         this._appearance = name;
         this.add_style_class_name(`cartouche-${name}`);
+    }
+
+    /**
+     * How far below its place in the top bar the island floats, in pixels: notifications and
+     * announcements drop just below the bar instead of hanging from it; the pill, music and the
+     * volume level stay in the bar (0).
+     */
+    setDrop(px, animate = true) {
+        px = Math.max(0, Math.round(px));
+        if (px === this._drop)
+            return;
+        this._drop = px;
+        this.remove_transition('translation-y');
+        if (!animate || !animations() || !this.mapped) {
+            this.translation_y = px;
+            return;
+        }
+        const down = px > this.translation_y;
+        this.ease({
+            translation_y: px,
+            duration: down ? GROW_MS : SHRINK_MS,
+            mode: down ? Clutter.AnimationMode.EASE_OUT_BACK : Clutter.AnimationMode.EASE_OUT_QUINT,
+        });
+    }
+
+    get drop() {
+        return this._drop;
     }
 
     /** Horizontal distance from the middle of the screen, kept inside it whatever the size. */

@@ -14,9 +14,16 @@ export class CompactView {
         this._label = new St.Label({style_class: 'cartouche-clock', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
         this._label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._bars = new Bars('cartouche-bars-compact');
+        // local addition: a running timer or stopwatch, after the clock
+        this._chrono = new St.BoxLayout({style_class: 'cartouche-compact-chrono', y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._chronoIcon = new St.Icon({style_class: 'cartouche-compact-chrono-icon', y_align: Clutter.ActorAlign.CENTER});
+        this._chronoLabel = new St.Label({style_class: 'cartouche-compact-chrono-label', y_align: Clutter.ActorAlign.CENTER});
+        this._chrono.add_child(this._chronoIcon);
+        this._chrono.add_child(this._chronoLabel);
         this.actor.add_child(this._art);
         this.actor.add_child(this._dot);
         this.actor.add_child(this._label);
+        this.actor.add_child(this._chrono);
         this.actor.add_child(this._bars);
         this._height = 0;
     }
@@ -39,8 +46,9 @@ export class CompactView {
      * title: whether the text is a track title (it gets a width limit)
      * bars: whether the bars fit (false on a crowded top bar)
      */
-    update({text, dot, media, title, bars = true, wide = false}) {
+    update({text, dot, media, title, bars = true, wide = false, chrono = null}) {
         this._label.text = text;
+        this.setChrono(chrono);
         const withMedia = !!media;
         this._art.visible = withMedia;
         this._bars.visible = withMedia && bars;
@@ -62,5 +70,16 @@ export class CompactView {
             this._label.add_style_class_name('cartouche-compact-wide');
         else
             this._label.remove_style_class_name('cartouche-compact-wide');
+    }
+
+    /** chrono: null, or {gicon, text, color, paused} */
+    setChrono(chrono) {
+        this._chrono.visible = !!chrono;
+        if (!chrono)
+            return;
+        this._chronoIcon.gicon = chrono.gicon;
+        this._chronoLabel.text = chrono.text;
+        this._chrono.style = `color: ${chrono.color};`;
+        this._chrono.opacity = chrono.paused ? 150 : 255;
     }
 }

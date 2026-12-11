@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {vbox} from '../compat.js';
 import {Artwork, Bars, Progress, iconButton} from './widgets.js';
+import {ChronoPanel, TIMER_ICON} from './chrono.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -226,7 +227,7 @@ export class CalendarPanel {
 }
 
 export class Footer {
-    constructor({onFocus, onNotifications, onSettings}) {
+    constructor({onFocus, onNotifications, onSettings, onChrono}) {
         this.actor = new St.BoxLayout({style_class: 'cartouche-footer', x_expand: true});
         this._battery = new St.BoxLayout({style_class: 'cartouche-battery', y_align: Clutter.ActorAlign.CENTER});
         this._batteryIcon = new St.Icon({style_class: 'cartouche-footer-icon', y_align: Clutter.ActorAlign.CENTER});
@@ -237,15 +238,23 @@ export class Footer {
         this._focus = iconButton('notifications-disabled-symbolic', 'cartouche-chip', onFocus, 'Do Not Disturb');
         this._list = iconButton('preferences-system-notifications-symbolic', 'cartouche-chip', onNotifications, 'Notifications and calendar');
         this._gear = iconButton('emblem-system-symbolic', 'cartouche-chip', onSettings, 'Cartouche settings');
+        // local addition: the timer and stopwatch
+        this._chrono = iconButton('alarm-symbolic', 'cartouche-chip cartouche-chrono-chip', onChrono, 'Timer and stopwatch');
+        this._chrono.child.gicon = TIMER_ICON;
         this.actor.add_child(this._battery);
         this.actor.add_child(this._clock);
         this.actor.add_child(new St.Widget({x_expand: true}));
+        this.actor.add_child(this._chrono);
         this.actor.add_child(this._focus);
         this.actor.add_child(this._list);
         this.actor.add_child(this._gear);
     }
 
-    update({battery, focus, unread, clock}) {
+    update({battery, focus, unread, clock, chrono = false}) {
+        if (chrono)
+            this._chrono.add_style_pseudo_class('checked');
+        else
+            this._chrono.remove_style_pseudo_class('checked');
         this._battery.visible = !!battery;
         if (battery) {
             this._batteryIcon.icon_name = battery.icon;
@@ -278,6 +287,7 @@ export class DashboardView {
         this._empty.add_child(new St.Icon({icon_name: 'audio-x-generic-symbolic', style_class: 'cartouche-empty-icon', x_align: Clutter.ActorAlign.CENTER}));
         this._empty.add_child(new St.Label({text: 'Nothing playing', style_class: 'cartouche-caption', x_align: Clutter.ActorAlign.CENTER}));
         this.footer = new Footer(handlers);
+        this.chrono = new ChronoPanel(handlers.chrono, {onOpenClocks: handlers.onOpenClocks});
         this._row.add_child(this.media.actor);
         this._row.add_child(this._empty);
         this._row.add_child(this._divider);
@@ -286,12 +296,31 @@ export class DashboardView {
         this.actor.add_child(this.footer.actor);
     }
 
+    /** Where the timer and stopwatch go: in place of "nothing playing", or a row under the player. */
+    _placeChrono(face) {
+        const actor = this.chrono.actor;
+        const parent = face === 'big' ? this._row : face === 'slim' ? this.actor : null;
+        if (actor.get_parent() !== parent) {
+            actor.get_parent()?.remove_child(actor);
+            if (face === 'big')
+                this._row.insert_child_above(actor, this._empty);
+            else if (face === 'slim')
+                this.actor.insert_child_below(actor, this.footer.actor);
+        }
+    }
+
     /** Which parts show: the player (or "nothing playing"), the calendar, the footer. */
-    layout({player, calendar, footer}) {
+    layout({player, calendar, footer, chrono = false, setup = false}) {
+        // chrono: a timer or stopwatch exists; setup: the presets were asked for
+        const showChrono = chrono || setup;
+        const face = !showChrono ? null : player ? 'slim' : 'big';
+        this._placeChrono(face);
+        if (face)
+            this.chrono.layout({face, setup});
         this.media.actor.visible = !!player;
-        this._empty.visible = !player && !calendar;
+        this._empty.visible = !player && !calendar && !showChrono;
         this.calendar.actor.visible = calendar;
-        this._divider.visible = calendar && (!!player || this._empty.visible);
+        this._divider.visible = calendar && (!!player || this._empty.visible || face === 'big');
         this.footer.actor.visible = footer;
     }
 }

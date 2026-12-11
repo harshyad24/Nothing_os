@@ -139,11 +139,15 @@ class DisplayController {
         this.config = {...DEFAULTS, ...this._loadConfig()};
         this._mm = global.backend.get_monitor_manager();
         this._mmId = this._mm.connect('monitors-changed', () => this.refresh());
+        this._lidFd = -1;
+        this._lidWanted = false;
         this.refresh();
     }
 
     destroy() {
         this._mm.disconnect(this._mmId);
+        this._lidWanted = false;
+        this._releaseLid();
         this._clearFade(true);
         if (this._confirmId) {
             global.window_manager.disconnect(this._confirmId);
@@ -191,6 +195,7 @@ class DisplayController {
                 return;
             }
             this.state = this._parse(reply.recursiveUnpack());
+            this._syncLid();
             this.listeners.forEach(fn => fn());
         });
     }
@@ -237,6 +242,56 @@ class DisplayController {
             layoutMode: props['layout-mode'] ?? 1,
             canChangeLayout: !!props['supports-changing-layout-mode'],
         };
+    }
+
+    /* ---- closing the lid while an external screen is in use ----------- */
+
+    /** An external screen is showing the desktop (extend, duplicate or second screen only). */
+    get externalActive() {
+        const st = this.state;
+        return !!st && st.externals.some(m => st.logical.some(l => l.connectors.includes(m.connector)));
+    }
+
+    // logind suspends on lid close unless something holds a 'handle-lid-switch' block inhibitor.
+    // We hold one while an external screen is in use; Mutter then just turns the laptop panel off.
+    _syncLid() {
+        this._lidWanted = this.externalActive;
+        if (this._lidWanted && this._lidFd < 0 && !this._lidPending)
+            this._takeLid();
+        else if (!this._lidWanted)
+            this._releaseLid();
+    }
+
+    _takeLid() {
+        this._lidPending = true;
+        Gio.DBus.system.call_with_unix_fd_list('org.freedesktop.login1', '/org/freedesktop/login1',
+            'org.freedesktop.login1.Manager', 'Inhibit',
+            new GLib.Variant('(ssss)', ['handle-lid-switch', 'Nothing Display',
+                'An external screen is in use: closing the lid keeps the computer on', 'block']),
+            new GLib.VariantType('(h)'), Gio.DBusCallFlags.NONE, -1, null, null, (conn, res) => {
+                this._lidPending = false;
+                try {
+                    const [reply, fdList] = conn.call_with_unix_fd_list_finish(res);
+                    const fd = fdList.steal_fds()[reply.deepUnpack()[0]];
+                    if (this._lidWanted && this._lidFd < 0)
+                        this._lidFd = fd;
+                    else
+                        GLib.close(fd);
+                } catch (e) {
+                    logError(e, 'nothing-display: lid inhibitor');
+                }
+            });
+    }
+
+    _releaseLid() {
+        if (this._lidFd >= 0) {
+            try {
+                GLib.close(this._lidFd);
+            } catch (e) {
+                logError(e, 'nothing-display: releasing lid inhibitor');
+            }
+        }
+        this._lidFd = -1;
     }
 
     get connected() {

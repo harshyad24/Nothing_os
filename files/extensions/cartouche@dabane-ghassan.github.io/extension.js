@@ -59,6 +59,10 @@ export default class CartoucheExtension extends Extension {
         this.controller?.media.active?.previous();
     }
 
+    Chrono(action, seconds) {
+        return this.controller?.chronoAction(action, seconds) ?? false;
+    }
+
     GetState() {
         return JSON.stringify({
             version: this.metadata['version-name'],

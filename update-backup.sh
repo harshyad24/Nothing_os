@@ -46,7 +46,7 @@ copy .local/share/backgrounds                     backgrounds
 
 echo "[FUSION_OS suite: Storage / Wellbeing / GPU backend + UI]"
 mkdir -p "$N/fusion-os"
-for d in app README.md reference plymouth plymouth-mac boot; do copy fusion-os/$d fusion-os/$d; done
+for d in app README.md reference plymouth plymouth-mac boot dev; do copy fusion-os/$d fusion-os/$d; done
 find "$N/fusion-os" -name '__pycache__' -prune -exec rm -rf {} +
 copy .local/share/applications/os.fusion.Suite.desktop applications/os.fusion.Suite.desktop
 # Cartouche (Dynamic Island) command + launcher + icon
