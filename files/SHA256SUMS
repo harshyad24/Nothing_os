@@ -3,7 +3,7 @@
 770a4ebc31081d0017617257f595253ae1ac11bc1cbe493f084f0a681ec489b5  ./backgrounds/2026-12-02-19-40-20-spiderman-born-to-be-a-warrior-ux.jpg
 4f43dbcf759388577922720bdb95af5fdbb25dba6f374f9436381ead4896037e  ./backgrounds/nothing-dots-light.svg
 5ce76af0c311d4d1af714f6a201d602641a1209e4247a40ec5668aff89e829d0  ./backgrounds/nothing-dots.svg
-ce7baf48d9ce004d249da3adfe8dc0d5290ad3262cbefac9a3dc2f8a5de5b383  ./BACKUP_DATE
+9f55c915d2231e412aa34378aa2eb6929fa530059f9fb2e83da3d41c85621dd6  ./BACKUP_DATE
 7e6790f99f13f18ac3d7cfbaa34fe89a1a22b144a7e76cfc9a0c9288393799cc  ./cartouche/cartouche
 9961fd4b0606600497325e0e2a1e1cb3d8c2decd4dcb631d29fb7fc7a03a5345  ./cartouche/io.github.dabane_ghassan.Cartouche.desktop
 ffda786b825a477148a9151f173eb136589e93f78d737046050e7a68e5af422b  ./cartouche/io.github.dabane_ghassan.Cartouche.svg
@@ -24,7 +24,7 @@ fc8be4285b60abe14a699d466ce409e4ba7dd0c1e3327471826b1ce7f2983e4b  ./config/nothi
 e3c49e8f7c932fc78625aca924125a8e0066fe086e2b290e770eb5b07537f3fd  ./config/nothing-widgets/glyphs/spiderman.json
 2ecb2b428b0c6a68bb1fcde3b14f22e2b59f2c2605da77c6ad705d912df6bd95  ./config/nothing-widgets/glyphs/steam-big-pic.json
 6bdb1596a934daef577ea56fe34a07b158fdcc0fe6605c97ff0e871de486935a  ./config/nothing-widgets/glyphs/unlock-lock-remix.json
-0a698b826a133822509db754eecd5059cbd8749d8cbad91c8b4396ebf86c2405  ./data/wellbeing.db
+8f4931208c3bf00ac2400338cb54ace2eae5fe6ab6de310d16076c1e898a6e42  ./data/wellbeing.db
 b0086e80f175327f18aeb48c2e50006ca0b167837c253b8022605d794b7d7641  ./dconf/desktop-interface.ini
 1d1af40ea0a3816c4a459e392490f2e0becbcb87597e082d8a35aef25ed3e619  ./dconf/mutter.ini
 85146781a07fcaaebdfb70c7a7c59ce09b6780dbc4b9e75b93aee06ffe4dcf90  ./dconf/shell-extensions.ini
@@ -119,6 +119,17 @@ ff85180a646563054588e39b64eef235244914f87ac3431a65030e673f8a2bac  ./fusion-os/ap
 4de1c276823d678528ef38af057696df57999e353b70cfc3624d352c63b1dbb9  ./fusion-os/app/ui/storage.js
 9bf8a3b0049e2b940199b107e405fe6b675d9eb62a80592be5afdd0ea34a2cef  ./fusion-os/app/ui/wellbeing.js
 170340c94b1e613a02da76bf5c62eff8f81d73d22a9f3e909e4b0685b6e28919  ./fusion-os/boot/fast-boot.sh
+452761a0f45d4e22d1d93438a93bfc5da5d51a71c2851e8c117c0677a2b962d3  ./fusion-os/dev/demo/demo.js
+81cf0c9af638e1c50ddedf04b7f3d2f3bd23755db8fb9431620db55492b55384  ./fusion-os/dev/demo/demo-player.py
+8928cfafcddb0c7867c1640cf2ab8d7a7e2f97924a4c47834bdaf1088140cd03  ./fusion-os/dev/demo/demo.sh
+33116f4684d3542a9d119c25848b570908e8406c5cdd2c14d1fa9cc221932de4  ./fusion-os/dev/demo/fetch-media.sh
+4da7200638fb942fe79cfce3dc82d363b0413fc254ea74ec022a02d7f2fccbf4  ./fusion-os/dev/demo/media/cover.png
+b284038a8bc0d7c6faf36f430cfbca965da3334f0cd2532560d864b0859c85a0  ./fusion-os/dev/demo/media/laucke1.flac
+8c66ed6c6b811888d9e64549b3356947c2f1663dada0b29e2a74a1b68ab16637  ./fusion-os/dev/demo/media/laucke2.flac
+550fd25309a0e31a5f9b9833fc42c469ce9b66245cf0378b716802fcb79ec6d5  ./fusion-os/dev/demo/media/valadon.jpg
+6f8dfebadf5258eea288398721cb543c4ac973543e4aabc607bfcd030ff328fa  ./fusion-os/dev/demo/probe.js
+9f85ff0e82af749729154b6c97fb92ee98e9f63c69bc1d72d92fba56a96be834  ./fusion-os/dev/demo/README.md
+31543f0951d01bf49d607fa09ac6bfbd287c5744995df21c7b8f8a45724e543f  ./fusion-os/dev/demo/wireplumber/99-demo-video-only.conf
 57100ded123b493e189fa2f988805939d3c2e427f5df8bc55bf9f5d6f70ee2c7  ./fusion-os/dev/harness.sh
 1409954af04e581041f81e7df82d885d76b07c0424167712a956b0dda3583e47  ./fusion-os/dev/tests/battery-size.js
 90c52ac57e7d4bf48bbf54eb2a1c8f233a6654b0257b760a959f7278f1d7c4c3  ./fusion-os/dev/tests/cartouche-chrono.js

@@ -6,3 +6,6 @@ files/data/
 files/fonts/nothing/ndot*
 files/fonts/nothing/ntype82*
 files/backgrounds/*spiderman*
+
+# demo recorder media: downloaded by fusion-os/dev/demo/fetch-media.sh
+files/fusion-os/dev/demo/media/

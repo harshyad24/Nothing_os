@@ -13,21 +13,45 @@ It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware
 
 ## Preview
 
-![Live demo: widgets, paged Quick Settings and the switch between light and dark](Preview/Main%20Menu.gif)
+![Full demo: music and a timer in the Dynamic Island, a smart stack, the battery card, paged Quick Settings, light and dark](Preview/Full%20Demo.gif)
+
+🎬 Full-quality video (1080p, 79 s): **[Preview/Full Demo.mp4](Preview/Full%20Demo.mp4)**. In order:
+
+1. Music in the Dynamic Island: hover the top bar for the controls, next track, pause and play.
+2. The built-in timer and stopwatch, started with `cartouche timer 1m` and `cartouche stopwatch`: +1:00 and laps.
+3. A pop-up dropping just below the top bar.
+4. A smart stack turning as you scroll (battery ↔ weather).
+5. The battery card switching between its 40 dots and the last 24 hours.
+6. Paged Quick Settings with the FUSION_OS tiles (Storage, Wellbeing, GPU).
+7. Light ↔ dark, with every widget following.
 
 | Dark | Light |
 |---|---|
 | ![Dark mode](Preview/Dark%20mode.png) | ![Light mode](Preview/Light%20mode.png) |
 
-🎬 Full-quality video: **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**. It shows the desktop widgets (Screen Time, weather
-forecast, Glyph Matrix), paged Quick Settings with the FUSION_OS tiles, the Dynamic Island,
-and the switch between light and dark.
+<details>
+<summary>First demo (v1)</summary>
+
+![v1 demo: widgets, paged Quick Settings and the switch between light and dark](Preview/Main%20Menu.gif)
+
+Video: **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**.
+</details>
+
+<sub>The full demo was recorded with the scripted run in `files/fusion-os/dev/demo`: the real extensions
+in a headless GNOME Shell, driven by a virtual mouse. Music: Satie, *Gymnopédies* No. 1 and 2, played
+by Michael Laucke; cover: Suzanne Valadon, *Portrait of Erik Satie*. Both are public domain, from
+Wikimedia Commons.</sub>
 
 `Preview/` is just for looking. The installer ignores it.
 
 ---
 
 ## What's new
+
+### v2.1 · 12 Dec 2026
+* New full demo in `Preview/` (GIF + 1080p MP4) covering every feature, music included.
+* `files/fusion-os/dev/demo`: the recorder behind it. It runs your real setup in a headless GNOME
+  Shell and films a scripted walkthrough; your live settings are never touched.
 
 ### v2 · 11 Dec 2026
 **Desktop widgets**
