@@ -11,6 +11,20 @@ It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware
 
 ---
 
+## Preview
+
+| Dark | Light |
+|---|---|
+| ![Dark mode](Preview/Dark%20mode.png) | ![Light mode](Preview/Light%20mode.png) |
+
+🎬 **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**: the desktop widgets (Screen Time, weather
+forecast, Glyph Matrix), paged Quick Settings with the FUSION_OS tiles, the Dynamic Island,
+and the switch between light and dark.
+
+`Preview/` is just for looking. The installer ignores it.
+
+---
+
 ## What's new
 
 ### v2 · 11 Dec 2026
@@ -55,20 +69,6 @@ It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware
 ### v1 · 5 Dec 2026
 * First release: theme, icons, fonts, desktop widgets, Glyph Matrix, display switcher, FUSION_OS tiles,
   paged Quick Settings, Cartouche, boot splash and one-command setup.
-
----
-
-## Preview
-
-| Dark | Light |
-|---|---|
-| ![Dark mode](Preview/Dark%20mode.png) | ![Light mode](Preview/Light%20mode.png) |
-
-🎬 **[Preview/Main Menu.webm](Preview/Main%20Menu.webm)**: the desktop widgets (Screen Time, weather
-forecast, Glyph Matrix), paged Quick Settings with the FUSION_OS tiles, the Dynamic Island,
-and the switch between light and dark.
-
-`Preview/` is just for looking. The installer ignores it.
 
 ---
 
