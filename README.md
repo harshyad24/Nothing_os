@@ -1,6 +1,6 @@
 # Nothing × macOS desktop + FUSION_OS: backup & one-command setup
 
-Everything customised on this Ubuntu install (Dec 2–5 2026): the theme, icons, fonts,
+Everything customised on this Ubuntu install (Dec 2–11 2026): the theme, icons, fonts,
 desktop widgets (incl. Screen Time and weather forecast), Glyph Matrix, display switcher,
 the FUSION_OS Quick Settings tiles (Storage, Wellbeing, GPU), paged Quick Settings,
 the Cartouche Dynamic Island, an optional macOS-style boot splash, and the GNOME settings
@@ -8,6 +8,53 @@ that tie them together.
 
 Made on **Ubuntu 26.04, GNOME Shell 50** (MSI GF65 Thin, i7-9750H + RTX 2060).
 It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware notes*.
+
+---
+
+## What's new
+
+### v2 · 11 Dec 2026
+**Desktop widgets**
+* **Smart stacks:** drop a widget on another of exactly the same size and they become one stack. Move
+  the pointer over it and scroll to turn it like a Ferris wheel (dots show which card is up).
+  Right-click → *Take … Out of Stack* or *Unstack All*.
+* **Battery, redesigned:** a 340×246 card (the size of the weather card) with a dot-matrix percentage,
+  time left and the clock time it runs out ("until") or is full, 40 charge dots or the last 24 hours
+  of charge (click to switch), the change since you plugged in or unplugged, watts, live current in mA
+  and battery health. Right-click → *Compact Battery* brings back the rings (they also show
+  Bluetooth device batteries).
+* **Screen Time, horizontal layout:** today's total and your daily average on the left, your top 3
+  apps with their share of the day on the right, the hourly dots below. The vertical layout is unchanged.
+* A widget that changes size now moves to a free spot instead of covering another one.
+
+**Display**
+* With an external screen in use (Extend, Duplicate or Second screen only), closing the lid keeps the
+  laptop on. Unplug HDMI or choose *PC screen only* and the lid suspends as usual.
+
+**Quick Settings pages**
+* Fixed a white line (dark in the light theme) that flashed over the battery percentage when changing page.
+* The new page now slides in as intended.
+
+**Cartouche Dynamic Island** (local changes)
+* Notification, Bluetooth, charging and Do Not Disturb pop-ups float just below the top bar instead
+  of touching it. Music and volume stay in the bar.
+* Built-in **timer and stopwatch**: a countdown next to the clock, controls when you hover the top bar,
+  presets (including GNOME Clocks' saved timers) from the new orange button, an alarm card when a timer
+  ends, and terminal commands `cartouche timer 5m` and `cartouche stopwatch`.
+
+**Boot**
+* Startup sound tried with a new chime, then switched off again: it didn't match the splash. Boot stays silent.
+
+**Backup**
+* Also collects `fusion-os/dev`, the headless test setup used to check every change.
+
+### v1.1 · 5 Dec 2026
+* Boot splash: the progress bar always reaches 100%, moves smoothly in real time, finishes as the
+  login screen starts and never delays the boot.
+
+### v1 · 5 Dec 2026
+* First release: theme, icons, fonts, desktop widgets, Glyph Matrix, display switcher, FUSION_OS tiles,
+  paged Quick Settings, Cartouche, boot splash and one-command setup.
 
 ---
 
