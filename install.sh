@@ -135,7 +135,7 @@ say "Nothing × macOS + FUSION_OS setup  (backup from $(cat "$F/BACKUP_DATE" 2>/
 [ $DRY = 1 ] && warn "dry run: nothing will be changed"
 
 if [ "$(id -u)" = 0 ]; then err "Run this as your normal user, not with sudo."; exit 1; fi
-command -v gnome-shell >/dev/null || { err "GNOME Shell not found: this setup needs Ubuntu's GNOME desktop."; exit 1; }
+command -v gnome-shell >/dev/null || { err "GNOME Shell not found: this setup needs the GNOME desktop (GNOME Shell 48–50)."; exit 1; }
 
 say "1/7 Checking the backup files"
 if (cd "$F" && sha256sum --quiet --ignore-missing -c SHA256SUMS 2>/dev/null); then ok "all files intact"

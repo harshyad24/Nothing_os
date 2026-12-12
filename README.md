@@ -10,7 +10,8 @@ the Cartouche Dynamic Island, an optional macOS-style boot splash, and the GNOME
 that tie them together.
 
 Made on **Ubuntu 26.04, GNOME Shell 50** (MSI GF65 Thin, i7-9750H + RTX 2060).
-It works on any Ubuntu with GNOME 48–50. Other PCs are fine too; see *Hardware notes*.
+Built and tested on Ubuntu, but nothing in it is tied to Ubuntu: it needs **GNOME Shell 48–50**,
+so it should also work on Fedora, Arch, Debian and others (untested there; see *Other distros*). Other PCs are fine too; see *Hardware notes*.
 
 ---
 
@@ -122,6 +123,38 @@ Then **log out and back in**. That's it.
 | `./install.sh --check` | Compares this computer with the backup ("40 identical, 0 different") |
 | `./install.sh --with-data` | Also restores your Wellbeing screen-time history and app limits |
 | `./install.sh --no-settings` | Installs the files only and leaves GNOME settings alone |
+
+### What `install.sh` does (and doesn't)
+
+* **Downloads nothing.** No `curl`, `wget`, `apt`, snap or flatpak. It only copies files that are in
+  this repo (theme, icons, fonts, GNOME extensions, widget config, the `cartouche` command) into your
+  home folder: `~/.themes`, `~/.local/share/…`, `~/.config/…`, `~/.local/bin` and `~/fusion-os`.
+* **Never uses `sudo`** and refuses to run as root. It doesn't touch `/etc`, drivers, GRUB or the boot splash
+  (the boot splash is a separate, optional script you run yourself).
+* **Saves first:** your current files and settings go to `~/.local/share/nothing-setup-backups/<date>/`
+  with a `restore.sh` that puts everything back.
+* **Changes about 17 GNOME settings** (fonts, accent colour, window buttons, dock, top bar, enabled
+  extensions). Skip them with `--no-settings`; see every step with `--dry-run`.
+* **Doesn't install packages.** If a few optional ones are missing (`python3-gi`, `zenity`,
+  `power-profiles-daemon`…), it prints the command and lets you decide.
+* It's plain Bash: read it before running it, it's [one file](install.sh).
+
+**What goes online after installing** (the extensions, not the installer):
+
+| What | Service | When |
+|---|---|---|
+| Weather and forecast | [open-meteo.com](https://open-meteo.com) (city name → coordinates, then the forecast) | every 30 min while the widget is on |
+| Media widget cover art | YouTube search + thumbnail, with the track title and channel | only for music playing **in a browser** that has no cover art. Turn it off with `"youtubeThumbnails": false` in `~/.config/nothing-widgets/config.json` |
+| Cover art in the Dynamic Island and media widget | the web address your music player gives for the cover (e.g. Spotify's image server) | when a track has online cover art |
+| "Use My Location" (weather) | GNOME Location Services | off by default |
+
+Nothing else phones home: no analytics, no accounts, no update checks.
+
+### Other distros
+
+The installer only hard-requires GNOME Shell. The Ubuntu-flavoured parts are the package check
+(uses `dpkg`; elsewhere it just warns) and the dock settings, which are for Ubuntu Dock: on other
+distros install **Dash to Dock** instead. Reports from Fedora/Arch users are welcome.
 
 No git? Download the ZIP from the green **Code** button on GitHub, extract it, and run `./install.sh` inside.
 
