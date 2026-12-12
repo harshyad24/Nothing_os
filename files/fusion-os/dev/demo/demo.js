@@ -115,9 +115,9 @@ async function run() {
     // 4. notifications drop below the bar
     mark('notification');
     await caption('Pop-ups drop below the top bar');
-    const src = new MessageTray.Source({title: 'Nothing_os', iconName: 'dialog-information-symbolic'});
+    const src = new MessageTray.Source({title: 'dot-ui-linux', iconName: 'dialog-information-symbolic'});
     Main.messageTray.add(src);
-    src.addNotification(new MessageTray.Notification({source: src, title: 'Nothing_os', body: 'Notifications sit just under the bar'}));
+    src.addNotification(new MessageTray.Notification({source: src, title: 'dot-ui-linux', body: 'Notifications sit just under the bar'}));
     await sleep(3600);
 
     // 5. smart stack
@@ -161,7 +161,7 @@ async function run() {
 
     // 9. outro
     mark('outro');
-    await caption('github.com/harshyad24/Nothing_os');
+    await caption('github.com/harshyad24/dot-ui-linux');
     await glide(1400, 600, 1200); await sleep(2800);
   } catch (e) { log2('ERR in demo ' + e + '\n' + e.stack); }
   const [stopped] = await proxy.StopScreencastAsync();

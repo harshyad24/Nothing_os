@@ -1,4 +1,7 @@
-# Nothing × macOS desktop + FUSION_OS: backup & one-command setup
+# dot-ui-linux: a Nothing-inspired GNOME desktop with macOS touches
+
+> **Unofficial fan project.** Inspired by the look of Nothing OS. Not affiliated with, endorsed by
+> or connected to Nothing Technology Limited. No Nothing fonts, logos or apps are included.
 
 Everything customised on this Ubuntu install (Dec 2–11 2026): the theme, icons, fonts,
 desktop widgets (incl. Screen Time and weather forecast), Glyph Matrix, display switcher,
@@ -101,8 +104,8 @@ Wikimedia Commons.</sub>
 ## Quick start
 
 ```bash
-git clone https://github.com/harshyad24/Nothing_os.git
-cd Nothing_os
+git clone https://github.com/harshyad24/dot-ui-linux.git
+cd dot-ui-linux
 ./install.sh
 ```
 Then **log out and back in**. That's it.
@@ -311,4 +314,4 @@ cd ~/Downloads/Nothing-Ubuntu-Setup && git add -A && git commit -m "Update" && g
 | Weather data | [open-meteo.com](https://open-meteo.com) | CC BY 4.0 |
 | Nothing-macOS theme, nothing-widgets, nothing-display, quick-pages, FUSION_OS, boot splash | made for this setup | |
 
-Not affiliated with Nothing Technology, Apple or Canonical. "Nothing", "macOS" and "Ubuntu" are trademarks of their owners.
+An unofficial, independent fan project: not affiliated with or endorsed by Nothing Technology Limited, Apple or Canonical. "Nothing", "Nothing OS", "macOS" and "Ubuntu" are trademarks of their owners and are used here only to describe the style this setup is inspired by.
